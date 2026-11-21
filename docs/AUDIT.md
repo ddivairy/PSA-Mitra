@@ -83,6 +83,7 @@ Salin `.env.example` menjadi `.env.local`. Jangan commit `.env.local` dan jangan
 | `SUPABASE_SERVICE_ROLE_KEY` | Server | Wajib | Akses server tanpa sesi, dipakai `/api/public/directory` dan operasi admin |
 | `PORTAL_VOLUNTEER_ENABLED` | Server | Opsional, default `false` | Flag server portal relawan |
 | `NEXT_PUBLIC_PORTAL_VOLUNTEER_ENABLED` | Browser | Opsional, default `false` | Flag browser portal relawan, harus `true` bersama flag server |
+| `NEXT_PUBLIC_PRESENSI_URL` | Browser | Opsional, default kosong | URL aplikasi eksternal Presensi Magang; kartu di `/hub` disembunyikan bila kosong |
 | `GOOGLE_CLIENT_ID` | Server | Opsional | OAuth client Gmail |
 | `GOOGLE_CLIENT_SECRET` | Server | Opsional | OAuth secret Gmail |
 | `GOOGLE_REFRESH_TOKEN` | Server | Opsional | Refresh token Gmail |

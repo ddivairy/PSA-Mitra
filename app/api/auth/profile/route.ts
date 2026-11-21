@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { createServerClient } from '@supabase/ssr';
 import { cookies } from 'next/headers';
+import { requireRole as evaluateRole } from '@/lib/auth/role-policy.mjs';
 
 export const runtime = 'nodejs';
 
@@ -24,10 +25,16 @@ export async function GET() {
   const { data: existing, error: lookupError } = await admin.from('users').select('role,name,email,phone,verified,org_id').eq('email', user.email).maybeSingle();
   if (lookupError) return Response.json({ error: 'Gagal membaca profil PSA.' }, { status: 500 });
   if (existing) {
-    if (existing.role === 'admin' && user.app_metadata?.psa_role !== 'admin') {
-      return Response.json({ error: 'Akun admin belum diotorisasi oleh administrator Supabase.' }, { status: 403 });
+    const decision = evaluateRole([existing.role], {
+      authenticated: true,
+      role: existing.role,
+      appMetadataRole: user.app_metadata?.psa_role,
+    }, { requireMatchingMetadata: existing.role === 'admin' || existing.role === 'partner' });
+    if (!decision.allowed) {
+      if (existing.role === 'admin') return Response.json({ error: 'Akun admin belum diotorisasi oleh administrator Supabase.' }, { status: 403 });
+      if (existing.role === 'partner') return Response.json({ error: 'Akun mitra belum diotorisasi oleh administrator PSA.' }, { status: 403 });
+      return Response.json({ error: 'Profil PSA belum dibuat dan diotorisasi oleh administrator.' }, { status: 403 });
     }
-    if (existing.role === 'partner' && user.app_metadata?.psa_role !== 'partner') return Response.json({ error: 'Akun mitra belum diotorisasi oleh administrator PSA.' }, { status: 403 });
     let organization = null;
     if (existing.role === 'partner') {
       const { data, error: orgError } = await admin.from('partner_organizations').select('*').eq('user_id', user.id).maybeSingle();

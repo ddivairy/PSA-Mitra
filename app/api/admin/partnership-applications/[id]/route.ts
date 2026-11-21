@@ -1,4 +1,5 @@
 import { requirePsaAdmin } from '@/lib/supabase/server-admin';
+import { recordAuditLog } from '@/lib/audit/log';
 export const runtime = 'nodejs';
 type Context = { params: Promise<{ id: string }> };
 const validStatuses = ['under_review', 'revision_required', 'rejected'];
@@ -21,7 +22,15 @@ export async function PATCH(request: Request, { params }: Context) {
     const updated = await auth.db.from('partnership_applications').update({ status, review_notes: notes || null, reviewed_by: auth.user.id, reviewed_at: new Date().toISOString(), updated_at: new Date().toISOString() }).eq('id', id).eq('status', application.status).select('*').maybeSingle();
     if (updated.error) return Response.json({ error: 'Gagal menyimpan keputusan.' }, { status: 500 });
     if (!updated.data) return Response.json({ error: 'Status pengajuan berubah oleh admin lain. Muat ulang sebelum mengambil keputusan.' }, { status: 409 });
-    await auth.db.from('audit_logs').insert({ id: crypto.randomUUID(), actor_name: auth.user.user_metadata?.name || auth.user.email || 'Admin PSA', actor_role: 'admin', action: `PARTNERSHIP_APPLICATION_${status.toUpperCase()}`, entity_type: 'partnership', entity_id: id, details: `Status pengajuan mitra diubah menjadi ${status}. Catatan: ${notes || '-'}` });
+    await recordAuditLog(auth.db, {
+      actorId: auth.user.id,
+      actorName: auth.user.user_metadata?.name || auth.user.email || 'Admin PSA',
+      actorRole: 'admin',
+      action: `PARTNERSHIP_APPLICATION_${status.toUpperCase()}`,
+      entityType: 'partnership',
+      entityId: id,
+      details: `Status pengajuan mitra diubah menjadi ${status}. Catatan: ${notes || '-'}`,
+    });
     return Response.json({ application: updated.data });
   }
   const created = new Date(`${application.registration_date}T00:00:00Z`);
@@ -69,6 +78,14 @@ export async function PATCH(request: Request, { params }: Context) {
   if (linked.error) { await auth.db.from('partnership_applications').update({ account_status:'failed', auth_user_id:user.id, partner_id:partnerId, account_error:'Tautan profil mitra gagal disimpan.' }).eq('id', id); return Response.json({ error: 'Profil organisasi ada, tetapi tautan pengguna gagal disimpan. Ulangi approval untuk memperbaiki.' }, { status: 500 }); }
   const done = await auth.db.from('partnership_applications').update({ status:'approved', review_notes:notes || null, reviewed_by:auth.user.id, reviewed_at:new Date().toISOString(), auth_user_id:user.id, partner_id:partnerId, account_status:'created', account_error:null, updated_at:new Date().toISOString() }).eq('id', id).select('*').single();
   if (done.error) return Response.json({ error: 'Akun dan organisasi terbuat, tetapi status pengajuan gagal diperbarui. Ulangi approval.' }, { status: 500 });
-  await auth.db.from('audit_logs').insert({ id: crypto.randomUUID(), actor_name: auth.user.user_metadata?.name || auth.user.email || 'Admin PSA', actor_role: 'admin', action: 'PARTNERSHIP_APPLICATION_APPROVED', entity_type: 'partnership', entity_id: id, details: `Pengajuan ${application.organization_name} disetujui dan akun mitra ditautkan.` });
+  await recordAuditLog(auth.db, {
+    actorId: auth.user.id,
+    actorName: auth.user.user_metadata?.name || auth.user.email || 'Admin PSA',
+    actorRole: 'admin',
+    action: 'PARTNERSHIP_APPLICATION_APPROVED',
+    entityType: 'partnership',
+    entityId: id,
+    details: `Pengajuan ${application.organization_name} disetujui dan akun mitra ditautkan.`,
+  });
   return Response.json({ application:done.data, temporaryPassword: authUser.app_metadata?.must_change_password === true ? temporaryPassword : null, accountAlreadyCreated:Boolean(existing) });
 }

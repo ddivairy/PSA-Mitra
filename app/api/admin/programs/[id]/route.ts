@@ -1,4 +1,5 @@
 import { requirePsaAdmin } from '@/lib/supabase/server-admin';
+import { recordAuditLog } from '@/lib/audit/log';
 
 export const runtime = 'nodejs';
 type Context = { params: Promise<{ id: string }> };
@@ -75,10 +76,15 @@ export async function PATCH(request: Request, { params }: Context) {
   if (error) return Response.json({ error: 'Gagal menyimpan perubahan program.' }, { status: 500 });
   if (!program) return Response.json({ error: 'Status program berubah oleh admin lain. Muat ulang sebelum menyimpan keputusan.' }, { status: 409 });
   const action = proposalStatus ? `PROPOSAL_${proposalStatus.toUpperCase()}` : 'PROGRAM_PUBLICATION_UPDATED';
-  const { error: auditError } = await auth.db.from('audit_logs').insert({
-    id: crypto.randomUUID(), timestamp: new Date().toISOString(), actor_name: auth.user.user_metadata?.name || auth.user.email || 'Admin PSA',
-    actor_role: 'admin', action, entity_type: proposalStatus ? 'proposal' : 'program', entity_id: id,
+  const { error: auditError } = await recordAuditLog(auth.db, {
+    actorId: auth.user.id,
+    actorName: auth.user.user_metadata?.name || auth.user.email || 'Admin PSA',
+    actorRole: 'admin',
+    action,
+    entityType: proposalStatus ? 'proposal' : 'program',
+    entityId: id,
     details: proposalStatus ? `Status proposal ${proposalStatus}. Catatan: ${notes || '-'}` : `Status publikasi diubah menjadi ${publicationStatus}`,
+    timestamp: new Date().toISOString(),
   });
   if (auditError) console.error('Failed to save admin program audit log:', auditError.message);
   if (proposalStatus) {

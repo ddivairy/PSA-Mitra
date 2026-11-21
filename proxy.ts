@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
+import { requireRole as evaluateRole } from './lib/auth/role-policy.mjs';
 
 export async function proxy(request: NextRequest) {
   // The volunteer portal is temporarily disabled; partner portal stays active.
@@ -29,7 +30,24 @@ export async function proxy(request: NextRequest) {
     },
   });
 
-  await supabase.auth.getUser();
+  const { data: { user } } = await supabase.auth.getUser();
+  const path = request.nextUrl.pathname;
+  const requiredRoles = path.startsWith('/admin/')
+    ? ['admin']
+    : path.startsWith('/mitra/')
+      ? ['partner']
+      : path === '/hub'
+        ? ['volunteer', 'partner', 'admin', 'staf_internal', 'magang']
+        : null;
+  const jwtRole = typeof user?.app_metadata?.psa_role === 'string' ? user.app_metadata.psa_role : '';
+  if (requiredRoles && jwtRole) {
+    const decision = evaluateRole(requiredRoles, { authenticated: true, role: jwtRole, appMetadataRole: jwtRole });
+    if (!decision.allowed) {
+      const redirect = NextResponse.redirect(new URL('/403', request.url));
+      response.cookies.getAll().forEach(cookie => redirect.cookies.set(cookie));
+      return redirect;
+    }
+  }
   return response;
 }
 
