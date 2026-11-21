@@ -1,21 +1,17 @@
 'use client';
 
 import React from 'react';
-import { Mail, Phone, MapPin, ExternalLink, ShieldCheck } from 'lucide-react';
+import Link from 'next/link';
+import { Mail, Phone, MapPin, ShieldCheck } from 'lucide-react';
+import { PUBLIC_ROUTES } from '../../lib/public-navigation';
 const psaLogo = '/images/2D PSA LOGO.png';
 
-interface FooterProps {
-  onNavigate: (tab: string) => void;
-  onOpenAuth: (mode?: 'register_partner') => void;
-}
-
-export const Footer: React.FC<FooterProps> = ({ onNavigate, onOpenAuth }) => {
+export const Footer: React.FC = () => {
   const volunteerPortalEnabled = process.env.NEXT_PUBLIC_PORTAL_VOLUNTEER_ENABLED === 'true';
   return (
     <footer className="bg-[#0B2238] text-slate-300 border-t border-slate-800 mt-20">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-8 lg:gap-12">
-          {/* Brand & mission */}
           <div className="lg:col-span-2 space-y-4">
             <div className="flex items-center gap-2.5">
               <div className="w-8 h-8 rounded-xl bg-[#5C80B6] text-white flex items-center justify-center font-bold text-base">
@@ -44,84 +40,81 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onOpenAuth }) => {
             </div>
           </div>
 
-          {/* Kolom 1: Untuk Relawan */}
           <div>
             <h4 className="text-xs font-semibold text-white uppercase tracking-wider mb-3">
               Untuk Relawan
             </h4>
             <ul className="space-y-2 text-xs">
               <li>
-                <button onClick={() => onNavigate('public-programs')} className="hover:text-white transition-colors">
+                <Link href={PUBLIC_ROUTES.programs} className="hover:text-white transition-colors">
                   Eksplorasi Program
-                </button>
+                </Link>
               </li>
               <li>
-                <button onClick={() => onNavigate('public-programs')} className="hover:text-white transition-colors">
+                <Link href={PUBLIC_ROUTES.programs} className="hover:text-white transition-colors">
                   Kategori Kegiatan
-                </button>
+                </Link>
               </li>
               {volunteerPortalEnabled && <li>
-                <button onClick={() => onNavigate('vol-dashboard')} className="hover:text-white transition-colors">
+                <Link href="/relawan/dashboard" className="hover:text-white transition-colors">
                   Panduan Pendaftaran
-                </button>
+                </Link>
               </li>}
               {volunteerPortalEnabled && <li>
-                <button onClick={() => onNavigate('vol-dashboard')} className="hover:text-white transition-colors">
+                <Link href="/relawan/program" className="hover:text-white transition-colors">
                   Pelacakan Aplikasi
-                </button>
+                </Link>
               </li>}
               <li>
-                <button onClick={() => onNavigate('public-about')} className="hover:text-white transition-colors">
-                  Sertifikat & Pengakuan
-                </button>
+                <Link href={PUBLIC_ROUTES.about} className="hover:text-white transition-colors">
+                  Sertifikat &amp; Pengakuan
+                </Link>
               </li>
             </ul>
           </div>
 
-          {/* Kolom 2: Untuk Mitra */}
           <div>
             <h4 className="text-xs font-semibold text-white uppercase tracking-wider mb-3">
               Untuk Mitra
             </h4>
             <ul className="space-y-2 text-xs">
               <li>
-                <button onClick={() => onNavigate('public-become-partner')} className="hover:text-white transition-colors">
+                <Link href={PUBLIC_ROUTES.becomePartner} className="hover:text-white transition-colors">
                   Mengapa Bermitra
-                </button>
+                </Link>
               </li>
               <li>
-                <button onClick={() => onNavigate('public-become-partner')} className="hover:text-white transition-colors">
+                <Link href={PUBLIC_ROUTES.becomePartner} className="hover:text-white transition-colors">
                   Alur Kemitraan Baru
-                </button>
+                </Link>
               </li>
               <li>
-                <button onClick={() => onOpenAuth('register_partner')} className="hover:text-white transition-colors">
+                <Link href={PUBLIC_ROUTES.registerPartner} className="hover:text-white transition-colors">
                   Form Registrasi Organisasi
-                </button>
+                </Link>
               </li>
               <li>
-                <button onClick={() => onNavigate('public-partners')} className="hover:text-white transition-colors">
+                <Link href={PUBLIC_ROUTES.partners} className="hover:text-white transition-colors">
                   Direktori Mitra Aktif
-                </button>
+                </Link>
               </li>
               <li>
-                <button onClick={() => onOpenAuth('register_partner')} className="hover:text-white transition-colors">
+                <Link href={PUBLIC_ROUTES.registerPartner} className="hover:text-white transition-colors">
                   Daftar Mitra
-                </button>
+                </Link>
               </li>
             </ul>
           </div>
 
-          {/* Kolom 3: Kebijakan & Tata Kelola */}
           <div>
             <h4 className="text-xs font-semibold text-white uppercase tracking-wider mb-3">
-              Tata Kelola & Legal
+              Tata Kelola &amp; Legal
             </h4>
             <ul className="space-y-2 text-xs">
               <li>
-                <button onClick={() => onNavigate('public-about')} className="hover:text-white transition-colors">
-                  Tentang PSA & Prinsip
-                </button>
+                <Link href={PUBLIC_ROUTES.about} className="hover:text-white transition-colors">
+                  Tentang PSA &amp; Prinsip
+                </Link>
               </li>
               <li>
                 <span className="text-slate-400">Kode Etik Relawan</span>
@@ -133,7 +126,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onOpenAuth }) => {
                 <span className="text-slate-400">Standar Keselamatan Kerja</span>
               </li>
               <li>
-                <span className="text-slate-400">FAQ & Bantuan</span>
+                <span className="text-slate-400">FAQ &amp; Bantuan</span>
               </li>
             </ul>
           </div>

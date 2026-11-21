@@ -44,11 +44,8 @@ export const ProgramsDirectory: React.FC<ProgramsDirectoryProps> = ({
 
   const [activeModalProgram, setActiveModalProgram] = useState<Program | null>(selectedProgramForDetail || null);
 
-  // Update when prop changes
   React.useEffect(() => {
-    if (selectedProgramForDetail) {
-      setActiveModalProgram(selectedProgramForDetail);
-    }
+    if (selectedProgramForDetail) setActiveModalProgram(selectedProgramForDetail);
   }, [selectedProgramForDetail]);
 
   const categories = [

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import Link from 'next/link';
 import { 
   ArrowRight, 
   Calendar, 
@@ -13,19 +14,9 @@ import {
   ShieldCheck
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { Program } from '../../types';
+import { PUBLIC_ROUTES } from '../../lib/public-navigation';
 
-interface PublicLandingProps {
-  onNavigate: (tab: string) => void;
-  onOpenAuth: (mode?: 'login' | 'register_vol' | 'register_partner') => void;
-  onSelectProgram: (program: Program) => void;
-}
-
-export const PublicLanding: React.FC<PublicLandingProps> = ({
-  onNavigate,
-  onOpenAuth,
-  onSelectProgram,
-}) => {
+export const PublicLanding: React.FC = () => {
   const { programs, partners } = useApp();
 
   const [activeFaq, setActiveFaq] = useState<number | null>(null);
@@ -71,25 +62,25 @@ export const PublicLanding: React.FC<PublicLandingProps> = ({
               </p>
 
               <div className="flex flex-wrap items-center gap-3 pt-2">
-                <button
-                  onClick={() => onNavigate('public-programs')}
+                <Link
+                  href={PUBLIC_ROUTES.programs}
                   className="px-6 py-3 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-sm transition-colors flex items-center gap-2"
                 >
                   <span>Jelajahi Program</span>
                   <ArrowRight size={16} />
-                </button>
-                <button
-                  onClick={() => onNavigate('public-register-volunteer')}
+                </Link>
+                <Link
+                  href={PUBLIC_ROUTES.registerVolunteer}
                   className="px-5 py-3 text-sm font-medium text-slate-700 hover:text-slate-900 bg-white border border-slate-300 hover:border-slate-400 rounded-lg transition-colors"
                 >
                   Daftar Relawan
-                </button>
-                <button
-                  onClick={() => onNavigate('public-register-partner')}
+                </Link>
+                <Link
+                  href={PUBLIC_ROUTES.registerPartner}
                   className="px-5 py-3 text-sm font-medium text-blue-700 hover:text-blue-800 bg-blue-50 hover:bg-blue-100 rounded-lg transition-colors"
                 >
                   Daftar Mitra
-                </button>
+                </Link>
               </div>
 
               {/* Trust markers */}
@@ -146,21 +137,21 @@ export const PublicLanding: React.FC<PublicLandingProps> = ({
               Temukan kegiatan kerelawanan yang sesuai dengan minat, keahlian, dan jadwal Anda.
             </p>
           </div>
-          <button
-            onClick={() => onNavigate('public-programs')}
+          <Link
+            href={PUBLIC_ROUTES.programs}
             className="inline-flex items-center gap-1.5 text-sm font-semibold text-blue-600 hover:text-blue-800 transition-colors"
           >
             <span>Lihat Semua Program ({programs.length})</span>
             <ChevronRight size={16} />
-          </button>
+          </Link>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {publishedPrograms.map((prog) => (
-            <div
+            <Link
               key={prog.id}
+              href={`/program/${encodeURIComponent(prog.id)}`}
               className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-xs hover:shadow-md transition-shadow flex flex-col group cursor-pointer"
-              onClick={() => onSelectProgram(prog)}
             >
               <div className="relative aspect-[16/10] bg-slate-100 overflow-hidden">
                 <img
@@ -210,7 +201,7 @@ export const PublicLanding: React.FC<PublicLandingProps> = ({
                   </div>
                 </div>
               </div>
-            </div>
+            </Link>
           ))}
         </div>
       </section>
@@ -274,12 +265,12 @@ export const PublicLanding: React.FC<PublicLandingProps> = ({
                 </div>
               </div>
 
-              <button
-                onClick={() => onNavigate('public-register-volunteer')}
+              <Link
+                href={PUBLIC_ROUTES.registerVolunteer}
                 className="w-full py-2.5 text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-lg transition-colors text-center"
               >
                 Mulai Daftar Relawan
-              </button>
+              </Link>
             </div>
 
             {/* Partner Track */}
@@ -325,12 +316,12 @@ export const PublicLanding: React.FC<PublicLandingProps> = ({
                 </div>
               </div>
 
-              <button
-                onClick={() => onNavigate('public-become-partner')}
+              <Link
+                href={PUBLIC_ROUTES.becomePartner}
                 className="w-full py-2.5 text-xs font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 rounded-lg transition-colors text-center"
               >
                 Pelajari Ketentuan Kemitraan
-              </button>
+              </Link>
             </div>
           </div>
         </div>
@@ -350,13 +341,13 @@ export const PublicLanding: React.FC<PublicLandingProps> = ({
               <p className="text-xs text-slate-600 leading-relaxed">
                 Kami membangun standar verifikasi ketat sehingga setiap program yang tayang memiliki kejelasan penanggung jawab dan tujuan sosial yang nyata.
               </p>
-              <button
-                onClick={() => onNavigate('public-partners')}
+              <Link
+                href={PUBLIC_ROUTES.partners}
                 className="text-xs font-semibold text-blue-600 hover:text-blue-800 flex items-center gap-1.5"
               >
                 <span>Lihat Seluruh Direktori Mitra</span>
                 <ArrowRight size={14} />
-              </button>
+              </Link>
             </div>
 
             <div className="lg:col-span-7 grid grid-cols-2 sm:grid-cols-2 gap-4">
@@ -427,18 +418,18 @@ export const PublicLanding: React.FC<PublicLandingProps> = ({
             Daftarkan diri sebagai relawan atau ajukan kerja sama organisasi Anda melalui formulir PSA.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-            <button
-              onClick={() => onNavigate('public-register-volunteer')}
+            <Link
+              href={PUBLIC_ROUTES.registerVolunteer}
               className="px-6 py-2.5 text-xs font-semibold text-slate-900 bg-white hover:bg-slate-100 rounded-xl shadow-sm transition-colors"
             >
               Daftar Sebagai Relawan
-            </button>
-            <button
-              onClick={() => onNavigate('public-become-partner')}
+            </Link>
+            <Link
+              href={PUBLIC_ROUTES.becomePartner}
               className="px-6 py-2.5 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-500 rounded-lg transition-colors"
             >
               Pelajari Pengajuan Mitra
-            </button>
+            </Link>
           </div>
         </div>
       </section>

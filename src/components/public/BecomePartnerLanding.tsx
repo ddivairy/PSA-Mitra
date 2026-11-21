@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
 import { 
   Building2, 
   ArrowRight, 
@@ -14,17 +15,10 @@ import {
   FileCheck2
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { PUBLIC_ROUTES, PORTAL_PATHS } from '../../lib/public-navigation';
 
-interface BecomePartnerLandingProps {
-  onOpenAuth: (mode?: 'login' | 'register_partner') => void;
-  onNavigate: (tab: string) => void;
-}
-
-export const BecomePartnerLanding: React.FC<BecomePartnerLandingProps> = ({
-  onOpenAuth,
-  onNavigate,
-}) => {
-  const { role, currentUser } = useApp();
+export const BecomePartnerLanding: React.FC = () => {
+  const { role } = useApp();
 
   const benefits = [
     {
@@ -77,19 +71,13 @@ export const BecomePartnerLanding: React.FC<BecomePartnerLandingProps> = ({
               </p>
 
               <div className="flex flex-wrap items-center gap-3 pt-2">
-                <button
-                  onClick={() => {
-                    if (role === 'partner') {
-                      onNavigate('part-dashboard');
-                    } else {
-                      onNavigate('public-register-partner');
-                    }
-                  }}
+                <Link
+                  href={role === 'partner' ? PORTAL_PATHS['part-dashboard'] : PUBLIC_ROUTES.registerPartner}
                   className="px-6 py-3 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-sm transition-colors flex items-center gap-2"
                 >
                   <span>{role === 'partner' ? 'Buka Dashboard Mitra' : 'Ajukan Kemitraan Baru'}</span>
                   <ArrowRight size={16} />
-                </button>
+                </Link>
               </div>
             </div>
 
@@ -206,12 +194,12 @@ export const BecomePartnerLanding: React.FC<BecomePartnerLandingProps> = ({
             Proses pengajuan kemitraan dapat diselesaikan dalam waktu kurang dari 15 menit melalui portal digital kami.
           </p>
           <div className="pt-2">
-            <button
-              onClick={() => onNavigate('public-register-partner')}
+            <Link
+              href={PUBLIC_ROUTES.registerPartner}
               className="px-6 py-3 text-xs font-semibold text-slate-900 bg-white hover:bg-slate-100 rounded-xl shadow-sm transition-colors"
             >
               Mulai Pendaftaran Kemitraan Organisasi
-            </button>
+            </Link>
           </div>
         </div>
       </section>

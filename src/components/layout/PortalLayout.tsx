@@ -32,6 +32,7 @@ interface PortalLayoutProps {
   currentTab: string;
   onNavigate: (tab: string) => void;
   onGoToPublic: () => void;
+  onLogout: () => void;
   onOpenQuickAction?: () => void;
   children: React.ReactNode;
 }
@@ -40,13 +41,13 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({
   currentTab,
   onNavigate,
   onGoToPublic,
+  onLogout,
   onOpenQuickAction,
   children,
 }) => {
   const { 
     role, 
     currentUser, 
-    logoutToPublic, 
     unreadNotifsCount,
     notifications,
     markNotificationsAsRead,
@@ -248,7 +249,7 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({
               onClick={(e) => {
                 (e.currentTarget as HTMLElement).blur();
                 setRailExpanded(false);
-                logoutToPublic();
+                onLogout();
               }}
               className="rail-link text-[#E85D75] hover:bg-[#E85D75]/20"
               title="Keluar"

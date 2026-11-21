@@ -3,7 +3,10 @@ import type { Metadata } from 'next';
 import { AppProvider } from '@/src/context/AppContext';
 
 export const metadata: Metadata = {
-  title: 'PSA Partnership Platform | Kemitraan & Relawan PSA',
+  title: {
+    default: 'PSA Partnership Platform | Kemitraan & Relawan PSA',
+    template: '%s | PSA Partnership Platform',
+  },
   description: 'Platform resmi manajemen kemitraan dan relawan PSA. Pendaftaran volunteer, pengajuan kemitraan baru, kolaborasi program, dan tracking aplikasi terpadu.',
 };
 

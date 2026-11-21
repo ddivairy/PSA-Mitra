@@ -158,30 +158,12 @@ const MainAppContent: React.FC = () => {
     return (
       <div className="public-site min-h-screen flex flex-col bg-[#F8FAFC]">
         {/* Dedicated Public Navigation Bar */}
-        <PublicNavbar
-          currentTab={currentPublicTab}
-          onNavigate={(tab) => {
-            setCurrentPublicTab(tab);
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-          }}
-          onOpenAuth={handleOpenAuth}
-          onEnterPortal={() => setIsViewingPublicSite(false)}
-        />
+        <PublicNavbar />
 
         {/* Public Main Content */}
         <main className="flex-1">
           {currentPublicTab === 'public-home' && (
-            <PublicLanding
-              onNavigate={(tab) => {
-                setCurrentPublicTab(tab);
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }}
-              onOpenAuth={handleOpenAuth}
-              onSelectProgram={(prog) => {
-                setSelectedProgramForDetail(prog);
-                setCurrentPublicTab('public-programs');
-              }}
-            />
+            <PublicLanding />
           )}
 
           {currentPublicTab === 'public-about' && <AboutPage />}
@@ -196,29 +178,15 @@ const MainAppContent: React.FC = () => {
 
           {currentPublicTab === 'public-partners' && <PartnersDirectory />}
 
-          {currentPublicTab === 'public-register-volunteer' && <VolunteerRegistrationPage onBack={() => setCurrentPublicTab('public-home')} />}
+          {currentPublicTab === 'public-register-volunteer' && <VolunteerRegistrationPage />}
 
-          {currentPublicTab === 'public-register-partner' && <PartnerRegistrationPage onBack={() => setCurrentPublicTab('public-home')} />}
+          {currentPublicTab === 'public-register-partner' && <PartnerRegistrationPage />}
 
-          {currentPublicTab === 'public-become-partner' && (
-            <BecomePartnerLanding
-              onOpenAuth={handleOpenAuth}
-              onNavigate={(tab) => {
-                setCurrentPublicTab(tab);
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }}
-            />
-          )}
+          {currentPublicTab === 'public-become-partner' && <BecomePartnerLanding />}
         </main>
 
         {/* Dedicated Public Footer */}
-        <Footer
-          onNavigate={(tab) => {
-            setCurrentPublicTab(tab);
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-          }}
-          onOpenAuth={handleOpenAuth}
-        />
+        <Footer />
 
         {/* Modals */}
         <AuthModal
@@ -260,6 +228,11 @@ const MainAppContent: React.FC = () => {
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }}
       onGoToPublic={() => {
+        setIsViewingPublicSite(true);
+        setCurrentPublicTab('public-home');
+      }}
+      onLogout={() => {
+        setRole('public');
         setIsViewingPublicSite(true);
         setCurrentPublicTab('public-home');
       }}
