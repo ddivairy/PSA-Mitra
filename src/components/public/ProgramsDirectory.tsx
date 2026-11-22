@@ -190,29 +190,29 @@ export const ProgramsDirectory: React.FC<ProgramsDirectoryProps> = ({
                 <Reveal key={prog.id} delay={Math.min(index * 0.03, 0.18)} className="public-card public-card-interactive group flex h-full flex-col overflow-hidden">
                   <div className="relative aspect-[16/10] overflow-hidden bg-slate-100">
                     <img src={prog.image} alt={prog.title} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" loading="lazy" />
-                    <div className="absolute left-4 top-4 flex flex-wrap gap-2">
-                      <span className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold ${style.chip}`}>
-                        <CategoryIcon size={13} aria-hidden="true" /> {prog.category}
+                    <div className="absolute left-4 right-4 top-4 flex flex-wrap gap-2">
+                      <span className={`inline-flex max-w-full items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1 text-xs font-semibold ${style.chip}`}>
+                        <CategoryIcon size={13} className="shrink-0" aria-hidden="true" /> <span className="truncate">{prog.category}</span>
                       </span>
-                      <span className="rounded-full bg-[#0b2238]/80 px-3 py-1 text-xs font-semibold text-white backdrop-blur-sm">{prog.format.toUpperCase()}</span>
+                      <span className="rounded-full bg-[#0b2238]/80 px-3 py-1 text-xs font-semibold whitespace-nowrap text-white backdrop-blur-sm">{prog.format.toUpperCase()}</span>
                     </div>
                     <ProgramPointsSlot />
                   </div>
                   <div className="flex flex-1 flex-col p-5 sm:p-6">
                     <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.08em] text-[#60798d]">
-                      <Building2 size={13} aria-hidden="true" /> <span className="truncate">{prog.partnerName}</span>
+                      <Building2 size={13} className="shrink-0" aria-hidden="true" /> <span className="truncate">{prog.partnerName}</span>
                     </div>
-                    <h3 className="mt-2 font-[family-name:var(--font-display)] text-xl font-bold tracking-tight text-[var(--public-navy)]">
+                    <h3 className="mt-2 line-clamp-2 break-words font-[family-name:var(--font-display)] text-xl font-bold tracking-tight text-[var(--public-navy)]">
                       <Link href={`/program/${encodeURIComponent(prog.id)}`} className="hover:text-[var(--public-blue)]">{prog.title}</Link>
                     </h3>
                     <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-[#557086]">{prog.summary}</p>
                     <div className="mt-5 space-y-2 text-sm text-[#4e6578]">
-                      <div className="flex items-center gap-2"><MapPin size={15} className="text-[var(--public-blue)]" aria-hidden="true" /><span className="truncate">{prog.city ? `${prog.city}, ${prog.province}` : 'Daring / fleksibel'}</span></div>
-                      <div className="flex items-center gap-2"><Calendar size={15} className="text-[var(--public-blue)]" aria-hidden="true" /><span>Mulai {prog.startDate}</span></div>
-                      <div className="flex items-center gap-2"><Clock size={15} className="text-rose-600" aria-hidden="true" /><span>Batas daftar {prog.deadline}</span></div>
+                      <div className="flex items-center gap-2"><MapPin size={15} className="shrink-0 text-[var(--public-blue)]" aria-hidden="true" /><span className="truncate">{prog.city ? `${prog.city}, ${prog.province}` : 'Daring / fleksibel'}</span></div>
+                      <div className="flex items-center gap-2"><Calendar size={15} className="shrink-0 text-[var(--public-blue)]" aria-hidden="true" /><span>Mulai {prog.startDate}</span></div>
+                      <div className="flex items-center gap-2"><Clock size={15} className="shrink-0 text-rose-600" aria-hidden="true" /><span>Batas daftar {prog.deadline}</span></div>
                     </div>
 
-                    <div className="mt-5 flex items-center justify-between border-t border-[#dce8f1] pt-4 text-sm">
+                    <div className="mt-auto border-t border-[#dce8f1] pt-4 text-sm">
                       <span className="text-[#557086]"><strong className="font-[family-name:var(--font-display)] text-[var(--public-navy)]">{prog.enrolledCount}</strong> / {prog.targetQuota > 0 ? prog.targetQuota : 'Terbuka'} pendaftar</span>
                     </div>
 

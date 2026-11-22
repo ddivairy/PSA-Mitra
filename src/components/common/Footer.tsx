@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { Mail, Phone, MapPin, ShieldCheck, ArrowUpRight } from 'lucide-react';
+import { Mail, Phone, MapPin, ShieldCheck, ArrowUpRight, ArrowUp } from 'lucide-react';
 import { PUBLIC_ROUTES } from '../../lib/public-navigation';
 
 const psaLogo = '/images/2D PSA LOGO.png';
@@ -10,12 +10,17 @@ const psaLogo = '/images/2D PSA LOGO.png';
 export const Footer: React.FC = () => {
   const volunteerPortalEnabled = process.env.NEXT_PUBLIC_PORTAL_VOLUNTEER_ENABLED === 'true';
 
+  const backToTop = () => {
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
+  };
+
   return (
-    <footer className="mt-8 border-t border-[#d7e4ee] bg-[#f9fcff] text-[#476276]">
+    <footer className="mt-8 border-t border-[var(--public-line)] bg-[#f9fcff] text-[#476276]">
       <div className="public-container py-14 lg:py-16">
         <div className="grid gap-10 lg:grid-cols-12 lg:gap-8">
           <div className="space-y-5 lg:col-span-4">
-            <Link href={PUBLIC_ROUTES.home} className="inline-flex items-center gap-3">
+            <Link href={PUBLIC_ROUTES.home} className="inline-flex items-center gap-3 rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--public-focus)]">
               <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--public-navy)]">
                 <img src={psaLogo} alt="" className="h-full w-full object-contain p-0.5" />
               </div>
@@ -29,12 +34,12 @@ export const Footer: React.FC = () => {
             <p className="max-w-sm text-sm leading-relaxed">
               Ruang kolaborasi resmi PSA untuk menghubungkan relawan, organisasi mitra, dan program sosial yang dikelola dengan transparan.
             </p>
-            <div className="space-y-3 text-sm">
+            <div className="space-y-2 text-sm">
               <div className="flex items-start gap-3">
                 <MapPin size={16} className="mt-0.5 shrink-0 text-[var(--public-blue)]" aria-hidden="true" />
                 <span>Gedung Kemitraan PSA, Jl. Rasuna Said Kav. B-12, Jakarta Selatan</span>
               </div>
-              <a href="mailto:kemitraan@psa-platform.org" className="flex min-h-11 items-center gap-3 hover:text-[var(--public-blue)]">
+              <a href="mailto:kemitraan@psa-platform.org" className="flex min-h-11 items-center gap-3 rounded-lg hover:text-[var(--public-blue)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--public-focus)]">
                 <Mail size={16} className="shrink-0 text-[var(--public-blue)]" aria-hidden="true" />
                 <span>kemitraan@psa-platform.org</span>
               </a>
@@ -78,12 +83,22 @@ export const Footer: React.FC = () => {
           </div>
         </div>
 
-        <div className="mt-10 flex flex-col gap-4 border-t border-[#d7e4ee] pt-6 text-sm sm:flex-row sm:items-center sm:justify-between">
-          <p>© 2026 PSA Partnership Platform. Seluruh hak cipta dilindungi.</p>
-          <p className="inline-flex items-center gap-2 font-medium text-[var(--public-navy)]">
-            <ShieldCheck size={16} className="text-emerald-600" aria-hidden="true" />
-            Kemitraan terverifikasi oleh PSA
-          </p>
+        <div className="mt-10 flex flex-col gap-4 border-t border-[var(--public-line)] pt-6 text-sm sm:flex-row sm:items-center sm:justify-between">
+          <div className="space-y-2">
+            <p>&copy; 2026 PSA Partnership Platform. Seluruh hak cipta dilindungi.</p>
+            <p className="inline-flex items-center gap-2 font-medium text-[var(--public-navy)]">
+              <ShieldCheck size={16} className="text-emerald-600" aria-hidden="true" />
+              Kemitraan terverifikasi oleh PSA
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={backToTop}
+            className="inline-flex min-h-11 items-center justify-center gap-2 self-start rounded-xl border border-[var(--public-line-strong)] bg-white px-4 py-2.5 text-sm font-semibold text-[var(--public-navy)] transition-colors hover:bg-[var(--public-surface-alt)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--public-focus)] sm:self-auto"
+          >
+            <ArrowUp size={16} aria-hidden="true" />
+            <span>Kembali ke atas</span>
+          </button>
         </div>
       </div>
     </footer>

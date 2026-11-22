@@ -757,20 +757,68 @@
 
 /* Public site design system. Scoped to avoid affecting admin/partner workspaces. */
 .public-site {
+  /* Color */
   --public-navy: #0b2238;
   --public-navy-deep: #071827;
+  --public-navy-soft: #123a59;
   --public-blue: #3479c5;
+  --public-blue-strong: #2868ad;
   --public-blue-soft: #e8f2fc;
+  --public-blue-muted: #dcecf9;
   --public-ink: #13283c;
   --public-muted: #4e6578;
+  --public-muted-soft: #60798d;
   --public-paper: #f4f8fb;
   --public-surface: #ffffff;
+  --public-surface-alt: #f7fbff;
   --public-line: #dbe7f1;
+  --public-line-strong: #c8dced;
   --public-focus: #1d65ad;
+  --public-success: #059669;
+  --public-success-soft: #ecfdf5;
+  --public-warning: #d97706;
+  --public-warning-soft: #fffbeb;
+  --public-danger: #dc2626;
+  --public-danger-soft: #fef2f2;
+  --public-info: #3479c5;
+  --public-info-soft: #e8f2fc;
+
+  /* Radius */
+  --public-radius-sm: 0.625rem;
+  --public-radius-md: 0.875rem;
+  --public-radius-lg: 1.25rem;
+  --public-radius-xl: 1.75rem;
+  --public-radius-pill: 999px;
+
+  /* Shadow */
+  --public-shadow-sm: 0 1px 2px rgba(11, 34, 56, 0.03), 0 8px 20px rgba(11, 34, 56, 0.04);
+  --public-shadow-md: 0 12px 30px rgba(11, 34, 56, 0.07);
+  --public-shadow-lg: 0 24px 56px -30px rgba(11, 34, 56, 0.42);
+
+  /* Spacing */
+  --public-container-max: 1200px;
+  --public-container-gutter: 1rem;
+  --public-section-py: 4rem;
+  --public-section-gap: 1.5rem;
+
+  /* Motion */
+  --public-duration-fast: 160ms;
+  --public-duration-base: 240ms;
+  --public-duration-slow: 420ms;
+  --public-ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --public-ease-emphasized: cubic-bezier(0.22, 1, 0.36, 1);
+  --public-reveal-distance: 18px;
+
   background:
     radial-gradient(1200px 480px at 15% -10%, rgba(52, 121, 197, 0.12), transparent 60%),
     linear-gradient(180deg, #f8fbfe 0%, var(--public-paper) 35%, #f7fafc 100%);
   color: var(--public-ink);
+}
+
+@media (min-width: 640px) {
+  .public-site {
+    --public-container-gutter: 1.5rem;
+  }
 }
 
 .public-site main {
@@ -778,14 +826,8 @@
 }
 
 .public-site .public-container {
-  width: min(1200px, calc(100% - 2rem));
+  width: min(var(--public-container-max), calc(100% - (var(--public-container-gutter) * 2)));
   margin-inline: auto;
-}
-
-@media (min-width: 640px) {
-  .public-site .public-container {
-    width: min(1200px, calc(100% - 3rem));
-  }
 }
 
 .public-site .public-eyebrow {
@@ -824,12 +866,12 @@
 .public-site .public-card {
   background: rgba(255, 255, 255, 0.92);
   border: 1px solid var(--public-line);
-  border-radius: 1.5rem;
-  box-shadow: 0 1px 2px rgba(11, 34, 56, 0.02), 0 12px 30px rgba(11, 34, 56, 0.04);
+  border-radius: var(--public-radius-xl);
+  box-shadow: var(--public-shadow-sm);
 }
 
 .public-site .public-card-interactive {
-  transition: transform 220ms ease, box-shadow 220ms ease, border-color 220ms ease;
+  transition: transform var(--public-duration-base) var(--public-ease-standard), box-shadow var(--public-duration-base) var(--public-ease-standard), border-color var(--public-duration-base) var(--public-ease-standard);
 }
 
 .public-site .public-card-interactive:hover {
@@ -847,12 +889,12 @@
   gap: 0.5rem;
   min-height: 44px;
   padding: 0.75rem 1.25rem;
-  border-radius: 0.875rem;
+  border-radius: var(--public-radius-md);
   font-size: 0.875rem;
   font-weight: 700;
   line-height: 1;
   text-decoration: none;
-  transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease, transform 180ms ease, box-shadow 180ms ease;
+  transition: background-color var(--public-duration-fast) ease, color var(--public-duration-fast) ease, border-color var(--public-duration-fast) ease, transform var(--public-duration-fast) ease, box-shadow var(--public-duration-fast) ease;
 }
 
 .public-site .public-btn-primary {
@@ -862,18 +904,18 @@
 }
 
 .public-site .public-btn-primary:hover {
-  background: #2868ad;
+  background: var(--public-blue-strong);
   transform: translateY(-1px);
 }
 
 .public-site .public-btn-secondary {
   background: #fff;
   color: var(--public-navy);
-  border: 1px solid #c8dced;
+  border: 1px solid var(--public-line-strong);
 }
 
 .public-site .public-btn-secondary:hover {
-  background: #f5faff;
+  background: var(--public-surface-alt);
   border-color: #9ec0de;
 }
 
@@ -893,13 +935,13 @@
   width: 100%;
   min-height: 44px;
   border: 1px solid #cbddea;
-  border-radius: 0.875rem;
+  border-radius: var(--public-radius-md);
   background: #fff;
   color: var(--public-ink);
   padding: 0.7rem 0.95rem;
   font-size: 0.875rem;
   line-height: 1.4;
-  transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+  transition: border-color var(--public-duration-fast) ease, box-shadow var(--public-duration-fast) ease, background-color var(--public-duration-fast) ease;
 }
 
 .public-site .public-textarea {

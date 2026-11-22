@@ -82,36 +82,34 @@ export const PartnersDirectory: React.FC = () => {
               const partnerPrograms = programs.filter((p) => p.partnerId === part.id && p.publishedStatus === 'published');
               return (
                 <Reveal key={part.id} delay={Math.min(idx * 0.03, 0.18)} className="public-card public-card-interactive flex h-full flex-col p-6">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-center gap-3">
-                      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[linear-gradient(150deg,var(--public-navy)_0%,var(--public-blue)_100%)] font-[family-name:var(--font-display)] text-lg font-bold text-white shadow-sm" aria-hidden="true">
-                        {part.name.charAt(0)}
-                      </div>
-                      <div className="min-w-0">
-                        <h3 className="truncate font-[family-name:var(--font-display)] text-lg font-bold tracking-tight text-[var(--public-navy)]">{part.name}</h3>
-                        <p className="text-sm font-medium text-[var(--public-blue)]">{getOrgTypeLabel(part.type)}</p>
-                      </div>
+                  <div className="flex items-start gap-3">
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[linear-gradient(150deg,var(--public-navy)_0%,var(--public-blue)_100%)] font-[family-name:var(--font-display)] text-lg font-bold text-white shadow-sm" aria-hidden="true">
+                      {part.name.charAt(0)}
                     </div>
-                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700">
-                      <ShieldCheck size={12} aria-hidden="true" /> Terverifikasi
-                    </span>
+                    <div className="min-w-0 flex-1">
+                      <h3 className="line-clamp-2 break-words font-[family-name:var(--font-display)] text-lg font-bold tracking-tight text-[var(--public-navy)]">{part.name}</h3>
+                      <p className="mt-0.5 text-sm font-medium text-[var(--public-blue)]">{getOrgTypeLabel(part.type)}</p>
+                      <span className="mt-2 inline-flex max-w-full items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700">
+                        <ShieldCheck size={12} className="shrink-0" aria-hidden="true" /> <span className="truncate">Terverifikasi</span>
+                      </span>
+                    </div>
                   </div>
 
                   <div className="mt-4 flex items-center gap-2 text-sm text-[#557086]">
                     <Briefcase size={14} className="shrink-0 text-[#6b8294]" aria-hidden="true" />
-                    <span className="font-medium text-[#35546a]">{part.sector}</span>
+                    <span className="min-w-0 break-words font-medium text-[#35546a]">{part.sector}</span>
                   </div>
                   <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-[#557086]">{part.description}</p>
 
                   <div className="mt-5 space-y-2 border-t border-[#dce8f1] pt-4 text-sm text-[#557086]">
                     <div className="flex items-center gap-2">
                       <MapPin size={14} className="shrink-0 text-[#6b8294]" aria-hidden="true" />
-                      <span>{part.city}, {part.province}</span>
+                      <span className="min-w-0 break-words">{part.city}, {part.province}</span>
                     </div>
                     {part.website && (
-                      <div className="flex items-center gap-2">
+                      <div className="flex min-w-0 items-center gap-2">
                         <Globe size={14} className="shrink-0 text-[#6b8294]" aria-hidden="true" />
-                        <a href={part.website} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1 truncate font-medium text-[var(--public-blue)] hover:underline">
+                        <a href={part.website} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 min-w-0 items-center gap-1 font-medium text-[var(--public-blue)] hover:underline">
                           <span className="truncate">{part.website.replace(/^https?:\/\//, '')}</span>
                           <ExternalLink size={12} className="shrink-0" aria-hidden="true" />
                           <span className="sr-only">(buka di tab baru)</span>
@@ -120,7 +118,7 @@ export const PartnersDirectory: React.FC = () => {
                     )}
                   </div>
 
-                  <div className="mt-4 flex items-center justify-between text-sm">
+                  <div className="mt-auto pt-4 text-sm">
                     <span className="text-[#557086]">Program aktif: <strong className="font-[family-name:var(--font-display)] text-[var(--public-navy)]">{partnerPrograms.length}</strong></span>
                   </div>
                 </Reveal>
