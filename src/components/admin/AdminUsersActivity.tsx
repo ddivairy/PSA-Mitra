@@ -12,6 +12,8 @@ const roleLabels: Record<UserRole, string> = {
   volunteer: 'Relawan',
   partner: 'Mitra',
   admin: 'Admin PSA',
+  magang: 'Magang',
+  staf_internal: 'Staf Internal',
 };
 
 const rolePermissions: { role: Exclude<UserRole, 'public'>; access: string }[] = [
@@ -61,7 +63,7 @@ export const AdminUsersActivity: React.FC = () => {
   const roleCounts = users.reduce<Record<UserRole, number>>((counts, user) => {
     counts[user.role] += 1;
     return counts;
-  }, { public: 0, volunteer: 0, partner: 0, admin: 0 });
+  }, { public: 0, volunteer: 0, partner: 0, admin: 0, magang: 0, staf_internal: 0 });
 
   return (
     <div className="mx-auto max-w-7xl space-y-7 px-4 py-8 sm:px-6 lg:px-8">
