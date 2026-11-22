@@ -8,6 +8,9 @@ import { PUBLIC_ROUTES } from '../../lib/public-navigation';
 import { Reveal } from './ui/Reveal';
 import { ProgramPointsSlot } from './ui/ProgramPointsSlot';
 import { getCategoryStyle } from './ui/category';
+import { CountUp } from '../ui/CountUp';
+import { BannerCarousel } from './BannerCarousel';
+import { HOME_BANNERS } from '../../data/banners';
 
 const faqs = [
   {
@@ -52,38 +55,50 @@ export const PublicLanding: React.FC = () => {
           <div className="absolute -bottom-16 left-10 h-56 w-56 rounded-full bg-[#7ec0ff]/15 blur-3xl" aria-hidden="true" />
 
           <div className="relative grid gap-10 lg:grid-cols-12 lg:items-center">
-            <Reveal className="lg:col-span-7">
-              <p className="public-eyebrow !text-[#9ec8eb] before:bg-[#9ec8eb]">Platform resmi PSA</p>
-              <h1 className="mt-5 max-w-3xl font-[family-name:var(--font-display)] text-4xl font-bold tracking-tight text-white sm:text-5xl lg:text-[3.6rem] lg:leading-[1.05]">
-                Tempat relawan dan mitra bergerak bersama untuk dampak nyata.
-              </h1>
-              <p className="mt-5 max-w-2xl text-base leading-relaxed text-[#d5e4f0] sm:text-lg">
-                Jelajahi program sosial terverifikasi, daftar sebagai relawan, atau ajukan kemitraan organisasi melalui alur yang jelas dan transparan.
-              </p>
-              <div className="mt-8 flex flex-wrap gap-3">
-                <Link href={PUBLIC_ROUTES.programs} className="public-btn-primary !bg-white !text-[var(--public-navy)] !shadow-none hover:!bg-[#eef6ff]">
-                  Jelajahi Program
-                  <ArrowRight size={16} aria-hidden="true" />
-                </Link>
-                <Link href={PUBLIC_ROUTES.registerVolunteer} className="public-btn-ghost">
-                  Daftar Relawan
-                </Link>
-                <Link href={PUBLIC_ROUTES.registerPartner} className="public-btn-ghost">
-                  Ajukan Kemitraan
-                </Link>
-              </div>
-              <div className="mt-10 grid gap-3 sm:grid-cols-3">
-                {stats.map((stat) => (
-                  <div key={stat.label} className="rounded-2xl border border-white/12 bg-white/6 px-4 py-4 backdrop-blur-sm">
-                    <div className="font-[family-name:var(--font-display)] text-3xl font-bold text-white">{stat.value}</div>
-                    <div className="mt-1 text-sm font-semibold text-[#e4eff8]">{stat.label}</div>
-                    <div className="text-xs text-[#adc5d8]">{stat.note}</div>
-                  </div>
-                ))}
-              </div>
-            </Reveal>
+            <div className="lg:col-span-7">
+              <Reveal>
+                <p className="public-eyebrow !text-[#9ec8eb] before:bg-[#9ec8eb]">Platform resmi PSA</p>
+              </Reveal>
+              <Reveal delay={0.04}>
+                <h1 className="mt-5 max-w-3xl font-[family-name:var(--font-display)] text-4xl font-bold tracking-tight text-white sm:text-5xl lg:text-[3.6rem] lg:leading-[1.05]">
+                  Tempat relawan dan mitra bergerak bersama untuk dampak nyata.
+                </h1>
+              </Reveal>
+              <Reveal delay={0.08}>
+                <p className="mt-5 max-w-2xl text-base leading-relaxed text-[#d5e4f0] sm:text-lg">
+                  Jelajahi program sosial terverifikasi, daftar sebagai relawan, atau ajukan kemitraan organisasi melalui alur yang jelas dan transparan.
+                </p>
+              </Reveal>
+              <Reveal delay={0.12}>
+                <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+                  <Link href={PUBLIC_ROUTES.programs} className="public-btn-primary w-full !bg-white !text-[var(--public-navy)] !shadow-none hover:!bg-[#eef6ff] sm:w-auto">
+                    Jelajahi Program
+                    <ArrowRight size={16} aria-hidden="true" />
+                  </Link>
+                  <Link href={PUBLIC_ROUTES.registerVolunteer} className="public-btn-ghost w-full sm:w-auto">
+                    Daftar Relawan
+                  </Link>
+                  <Link href={PUBLIC_ROUTES.registerPartner} className="public-btn-ghost w-full sm:w-auto">
+                    Ajukan Kemitraan
+                  </Link>
+                </div>
+              </Reveal>
+              <Reveal delay={0.16}>
+                <div className="mt-10 grid grid-cols-3 gap-2 sm:gap-3">
+                  {stats.map((stat) => (
+                    <div key={stat.label} className="rounded-2xl border border-white/12 bg-white/6 px-3 py-3 backdrop-blur-sm sm:px-4 sm:py-4">
+                      <div className="font-[family-name:var(--font-display)] text-2xl font-bold text-white sm:text-3xl">
+                        <CountUp value={stat.value} />
+                      </div>
+                      <div className="mt-1 text-[11px] font-semibold leading-snug text-[#e4eff8] sm:text-sm">{stat.label}</div>
+                      <div className="hidden text-xs text-[#adc5d8] sm:block">{stat.note}</div>
+                    </div>
+                  ))}
+                </div>
+              </Reveal>
+            </div>
 
-            <Reveal className="lg:col-span-5" delay={0.08}>
+            <Reveal className="lg:col-span-5" delay={0.1}>
               <div className="relative">
                 <div className="absolute -inset-3 rounded-[2rem] border border-white/10" aria-hidden="true" />
                 <div className="relative overflow-hidden rounded-[1.75rem] border border-white/15 bg-white/10 shadow-2xl">
@@ -92,13 +107,16 @@ export const PublicLanding: React.FC = () => {
                     alt="Relawan berkolaborasi dalam kegiatan sosial komunitas"
                     className="h-[320px] w-full object-cover sm:h-[420px]"
                     loading="eager"
+                    fetchPriority="high"
+                    decoding="async"
                   />
-                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#071827]/90 via-[#071827]/35 to-transparent p-5 sm:p-6">
-                    <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] text-[#b8d9f2]">
+                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#071827]/95 via-[#071827]/72 to-transparent p-5 sm:p-6" aria-hidden="true" />
+                  <div className="absolute inset-x-0 bottom-0 p-5 sm:p-6">
+                    <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] text-[#cbe5f7]">
                       <ShieldCheck size={14} aria-hidden="true" />
                       <span>Alur terverifikasi PSA</span>
                     </div>
-                    <p className="mt-2 max-w-sm text-sm leading-relaxed text-white/92">
+                    <p className="mt-2 max-w-sm text-sm leading-relaxed text-white">
                       Setiap program memiliki penanggung jawab, status publik, dan proses pendaftaran yang dapat dipantau.
                     </p>
                   </div>
@@ -108,6 +126,8 @@ export const PublicLanding: React.FC = () => {
           </div>
         </div>
       </section>
+
+      <BannerCarousel slides={HOME_BANNERS} />
 
       <section className="public-container pt-16 sm:pt-20">
         <Reveal className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
