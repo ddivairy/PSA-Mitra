@@ -15,12 +15,14 @@ export function ProgramCatalogPage() {
         program={applying}
         isOpen={!!applying}
         onClose={() => setApplying(null)}
-        onSuccess={status => {
-          alert(status === 'sent'
-            ? 'Pendaftaran tersimpan dan Gmail menerima email konfirmasi.'
-            : status === 'unknown'
-              ? 'Pendaftaran tersimpan, tetapi status email belum dapat dipastikan. Admin dapat memeriksa riwayat follow-up.'
-              : 'Pendaftaran tersimpan, tetapi email konfirmasi gagal dikirim. Admin dapat menindaklanjuti melalui Follow-up Email.');
+        onSuccess={(status) => {
+          alert(
+            status === 'sent'
+              ? 'Pendaftaran tersimpan dan Gmail menerima email konfirmasi.'
+              : status === 'unknown'
+                ? 'Pendaftaran tersimpan, tetapi status email belum dapat dipastikan. Admin dapat memeriksa riwayat follow-up.'
+                : 'Pendaftaran tersimpan, tetapi email konfirmasi gagal dikirim. Admin dapat menindaklanjuti melalui Follow-up Email.'
+          );
           setApplying(null);
         }}
       />

@@ -1,38 +1,21 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
-import { 
-  Building2, 
-  MapPin, 
-  Globe, 
-  Search, 
-  ShieldCheck, 
-  ExternalLink,
-  Users,
-  Briefcase
-} from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { Search, ShieldCheck, Globe, MapPin, Briefcase, Building2, ExternalLink } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { StatusBadge } from '../common/StatusBadge';
+import { Reveal } from './ui/Reveal';
 
 export const PartnersDirectory: React.FC = () => {
   const { partners, programs } = useApp();
-
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedType, setSelectedType] = useState('all');
 
   const filteredPartners = useMemo(() => {
-    return partners.filter(p => {
-      // Must be approved for public partner directory
+    return partners.filter((p) => {
       if (p.status !== 'approved') return false;
-
       const q = searchQuery.toLowerCase().trim();
-      const matchSearch = !q || 
-        p.name.toLowerCase().includes(q) ||
-        p.sector.toLowerCase().includes(q) ||
-        p.city.toLowerCase().includes(q);
-
+      const matchSearch = !q || p.name.toLowerCase().includes(q) || p.sector.toLowerCase().includes(q) || p.city.toLowerCase().includes(q);
       const matchType = selectedType === 'all' || p.type === selectedType;
-
       return matchSearch && matchType;
     });
   }, [partners, searchQuery, selectedType]);
@@ -43,111 +26,109 @@ export const PartnersDirectory: React.FC = () => {
       case 'foundation': return 'Yayasan Nirlaba';
       case 'community': return 'Komunitas Sosial';
       case 'university': return 'Universitas / Kampus';
+      case 'school': return 'Sekolah / Pendidikan';
       default: return 'Institusi / Lembaga';
     }
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
-      <div>
-        <div className="text-xs font-semibold uppercase tracking-wider text-blue-600 mb-1">
-          Jejaring Mitra Terverifikasi
-        </div>
-        <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">
-          Direktori Mitra Kemitraan PSA
-        </h1>
-        <p className="text-sm text-slate-600 mt-1 max-w-2xl">
-          Daftar organisasi, yayasan nirlaba, dan korporasi yang telah lolos verifikasi legalitas resmi PSA untuk menyelenggarakan program kerelawanan.
-        </p>
-      </div>
+    <div className="pb-16 sm:pb-20">
+      <section className="public-container pt-8 sm:pt-12">
+        <Reveal className="public-surface-dark relative overflow-hidden rounded-[2rem] px-6 py-10 sm:px-10 sm:py-12">
+          <div className="public-grid-pattern absolute inset-0 opacity-20" aria-hidden="true" />
+          <div className="relative max-w-3xl">
+            <p className="public-eyebrow !text-[#9ec8eb] before:bg-[#9ec8eb]">Direktori mitra</p>
+            <h1 className="mt-4 font-[family-name:var(--font-display)] text-4xl font-bold tracking-tight text-white sm:text-5xl">Mitra terverifikasi di ekosistem PSA</h1>
+            <p className="mt-4 max-w-2xl text-base leading-relaxed text-[#d5e4f0]">
+              Organisasi, yayasan, korporasi, dan lembaga yang telah melalui peninjauan PSA untuk menyelenggarakan program kolaborasi secara bertanggung jawab.
+            </p>
+          </div>
+        </Reveal>
+      </section>
 
-      {/* Filter and search */}
-      <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-xs flex flex-col sm:flex-row gap-3">
-        <div className="relative flex-1">
-          <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Cari nama organisasi, bidang kegiatan, atau kota..."
-            className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 bg-white"
-          />
-        </div>
+      <section className="public-container pt-8">
+        <Reveal className="public-card p-4 sm:p-5">
+          <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
+            <label className="relative">
+              <span className="sr-only">Cari mitra</span>
+              <Search size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#6b8294]" aria-hidden="true" />
+              <input type="search" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="Cari organisasi, bidang, atau kota..." className="public-input !pl-11" />
+            </label>
+            <label>
+              <span className="sr-only">Bentuk organisasi</span>
+              <select value={selectedType} onChange={(e) => setSelectedType(e.target.value)} className="public-select sm:min-w-[240px]">
+                <option value="all">Semua bentuk organisasi</option>
+                <option value="corporate">Perusahaan (CSR)</option>
+                <option value="foundation">Yayasan Nirlaba</option>
+                <option value="community">Komunitas Sosial</option>
+                <option value="university">Universitas / Kampus</option>
+                <option value="school">Sekolah / Pendidikan</option>
+              </select>
+            </label>
+          </div>
+        </Reveal>
+      </section>
 
-        <select
-          value={selectedType}
-          onChange={(e) => setSelectedType(e.target.value)}
-          className="text-xs sm:text-sm py-2 px-3 border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-blue-500"
-        >
-          <option value="all">Semua Bentuk Organisasi</option>
-          <option value="corporate">Perusahaan (CSR)</option>
-          <option value="foundation">Yayasan Nirlaba</option>
-          <option value="community">Komunitas Sosial</option>
-        </select>
-      </div>
-
-      {/* Partners List */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {filteredPartners.map((part) => {
-          const partnerPrograms = programs.filter(p => p.partnerId === part.id && p.publishedStatus === 'published');
-
-          return (
-            <div
-              key={part.id}
-              className="bg-white rounded-xl border border-slate-200 p-6 shadow-xs flex flex-col justify-between hover:border-slate-300 transition-colors"
-            >
-              <div className="space-y-4">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <div className="w-12 h-12 rounded-xl bg-[#0B2238] text-white flex items-center justify-center font-bold text-lg shadow-sm">
-                      {part.name.charAt(0)}
+      <section className="public-container pt-8">
+        {filteredPartners.length === 0 ? (
+          <Reveal className="public-card px-6 py-14 text-center">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#eef5fc] text-[var(--public-blue)]"><Building2 size={26} aria-hidden="true" /></div>
+            <h2 className="mt-5 font-[family-name:var(--font-display)] text-2xl font-bold text-[var(--public-navy)]">Belum ada mitra yang sesuai</h2>
+            <p className="mt-2 text-sm text-[#557086]">Coba ubah kata kunci atau filter bentuk organisasi.</p>
+          </Reveal>
+        ) : (
+          <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+            {filteredPartners.map((part, idx) => {
+              const partnerPrograms = programs.filter((p) => p.partnerId === part.id && p.publishedStatus === 'published');
+              return (
+                <Reveal key={part.id} delay={Math.min(idx * 0.03, 0.18)} className="public-card public-card-interactive flex h-full flex-col p-6">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[linear-gradient(150deg,var(--public-navy)_0%,var(--public-blue)_100%)] font-[family-name:var(--font-display)] text-lg font-bold text-white shadow-sm" aria-hidden="true">
+                        {part.name.charAt(0)}
+                      </div>
+                      <div className="min-w-0">
+                        <h3 className="truncate font-[family-name:var(--font-display)] text-lg font-bold tracking-tight text-[var(--public-navy)]">{part.name}</h3>
+                        <p className="text-sm font-medium text-[var(--public-blue)]">{getOrgTypeLabel(part.type)}</p>
+                      </div>
                     </div>
-                    <div>
-                      <h3 className="text-base font-bold text-slate-900 line-clamp-1">{part.name}</h3>
-                      <span className="text-xs text-[#5C80B6] font-medium">{getOrgTypeLabel(part.type)}</span>
-                    </div>
+                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700">
+                      <ShieldCheck size={12} aria-hidden="true" /> Terverifikasi
+                    </span>
                   </div>
-                  <StatusBadge status="approved" size="sm" />
-                </div>
 
-                <div className="text-xs text-slate-500 flex items-center gap-2">
-                  <Briefcase size={14} className="text-slate-400 shrink-0" />
-                  <span className="font-medium text-slate-700">{part.sector}</span>
-                </div>
-
-                <p className="text-xs text-slate-600 line-clamp-3 leading-relaxed">
-                  {part.description}
-                </p>
-
-                <div className="space-y-1.5 pt-3 border-t border-slate-100 text-xs text-slate-500">
-                  <div className="flex items-center gap-2">
-                    <MapPin size={14} className="text-slate-400 shrink-0" />
-                    <span>{part.city}, {part.province}</span>
+                  <div className="mt-4 flex items-center gap-2 text-sm text-[#557086]">
+                    <Briefcase size={14} className="shrink-0 text-[#6b8294]" aria-hidden="true" />
+                    <span className="font-medium text-[#35546a]">{part.sector}</span>
                   </div>
-                  {part.website && (
-                    <div className="flex items-center gap-2 text-blue-600 truncate">
-                      <Globe size={14} className="text-slate-400 shrink-0" />
-                      <a href={part.website} target="_blank" rel="noreferrer" className="hover:underline truncate">
-                        {part.website}
-                      </a>
-                    </div>
-                  )}
-                </div>
-              </div>
+                  <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-[#557086]">{part.description}</p>
 
-              <div className="pt-4 mt-4 border-t border-slate-100 flex items-center justify-between text-xs">
-                <span className="text-slate-500">
-                  Program Aktif: <strong className="text-slate-900 font-mono">{partnerPrograms.length}</strong>
-                </span>
-                <span className="text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded text-[11px] font-medium flex items-center gap-1">
-                  <ShieldCheck size={12} />
-                  Terverifikasi PSA
-                </span>
-              </div>
-            </div>
-          );
-        })}
-      </div>
+                  <div className="mt-5 space-y-2 border-t border-[#dce8f1] pt-4 text-sm text-[#557086]">
+                    <div className="flex items-center gap-2">
+                      <MapPin size={14} className="shrink-0 text-[#6b8294]" aria-hidden="true" />
+                      <span>{part.city}, {part.province}</span>
+                    </div>
+                    {part.website && (
+                      <div className="flex items-center gap-2">
+                        <Globe size={14} className="shrink-0 text-[#6b8294]" aria-hidden="true" />
+                        <a href={part.website} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1 truncate font-medium text-[var(--public-blue)] hover:underline">
+                          <span className="truncate">{part.website.replace(/^https?:\/\//, '')}</span>
+                          <ExternalLink size={12} className="shrink-0" aria-hidden="true" />
+                          <span className="sr-only">(buka di tab baru)</span>
+                        </a>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="mt-4 flex items-center justify-between text-sm">
+                    <span className="text-[#557086]">Program aktif: <strong className="font-[family-name:var(--font-display)] text-[var(--public-navy)]">{partnerPrograms.length}</strong></span>
+                  </div>
+                </Reveal>
+              );
+            })}
+          </div>
+        )}
+      </section>
     </div>
   );
 };

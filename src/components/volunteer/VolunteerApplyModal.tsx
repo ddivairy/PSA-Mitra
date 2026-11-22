@@ -1,9 +1,9 @@
 'use client';
 
 import React, { useState } from 'react';
+import { AlertCircle, ArrowRight, UserCheck } from 'lucide-react';
 import { Program } from '../../types';
 import { Modal } from '../common/Modal';
-import { AlertCircle, ArrowRight, UserCheck } from 'lucide-react';
 
 interface VolunteerApplyModalProps {
   program: Program | null;
@@ -55,8 +55,9 @@ export const VolunteerApplyModal: React.FC<VolunteerApplyModalProps> = ({
     if (q2.trim()) answers['Ketersediaan waktu'] = q2.trim();
     try {
       const response = await fetch(`/api/public/programs/${encodeURIComponent(program.id)}/applications`, {
-        method:'POST', headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({ fullName, email, phone, province, city, motivation, answers }),
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ fullName, email, phone, province, city, motivation, answers }),
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || 'Pendaftaran gagal dikirim.');
@@ -64,126 +65,82 @@ export const VolunteerApplyModal: React.FC<VolunteerApplyModalProps> = ({
       onClose();
     } catch (error) {
       setErrorMsg(error instanceof Error ? error.message : 'Pendaftaran gagal dikirim.');
-    } finally { setIsSubmitting(false); }
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="Formulir Pendaftaran Relawan"
+      title="Daftar Program Relawan"
       subtitle={`Program: ${program.title}`}
       maxWidth="2xl"
     >
       <form onSubmit={handleSubmit} className="space-y-5">
-        {/* Public applicant details */}
-        <div className="grid gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 sm:grid-cols-2">
-          <div className="flex items-center gap-2 text-xs font-bold text-slate-800">
-            <UserCheck size={16} className="text-blue-600" />
-            <span>Data pendaftar (akun tidak diperlukan)</span>
+        <div className="rounded-2xl border border-[#d7e4ee] bg-[#f7fbff] p-4 sm:p-5">
+          <div className="mb-4 flex items-center gap-2 text-sm font-semibold text-[var(--public-navy)]">
+            <UserCheck size={18} className="text-[var(--public-blue)]" aria-hidden="true" />
+            <span>Data pendaftar</span>
           </div>
-          <div className="grid gap-3 sm:col-span-2 sm:grid-cols-2">
-            <input aria-label="Nama lengkap" autoComplete="name" value={fullName} onChange={e=>setFullName(e.target.value)} placeholder="Nama lengkap" required maxLength={160} className="w-full rounded-lg border border-slate-300 bg-white p-2.5 text-xs" />
-            <input aria-label="Email" type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="Email aktif" required maxLength={254} className="w-full rounded-lg border border-slate-300 bg-white p-2.5 text-xs" />
-            <input aria-label="Nomor WhatsApp" type="tel" autoComplete="tel" value={phone} onChange={e=>setPhone(e.target.value)} placeholder="Nomor telepon / WhatsApp" required maxLength={40} className="w-full rounded-lg border border-slate-300 bg-white p-2.5 text-xs" />
-            <input aria-label="Provinsi" value={province} onChange={e=>setProvince(e.target.value)} placeholder="Provinsi" required maxLength={120} className="w-full rounded-lg border border-slate-300 bg-white p-2.5 text-xs" />
-            <input aria-label="Kota atau kabupaten" value={city} onChange={e=>setCity(e.target.value)} placeholder="Kota / kabupaten" required maxLength={120} className="w-full rounded-lg border border-slate-300 bg-white p-2.5 text-xs sm:col-span-2" />
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="block text-sm font-medium text-[#35546a]">Nama lengkap<input aria-label="Nama lengkap" autoComplete="name" value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="Nama lengkap" required maxLength={160} className="public-input mt-1.5" /></label>
+            <label className="block text-sm font-medium text-[#35546a]">Email aktif<input aria-label="Email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="nama@email.com" required maxLength={254} className="public-input mt-1.5" /></label>
+            <label className="block text-sm font-medium text-[#35546a]">Nomor WhatsApp<input aria-label="Nomor WhatsApp" type="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="08xxxxxxxxxx" required maxLength={40} className="public-input mt-1.5" /></label>
+            <label className="block text-sm font-medium text-[#35546a]">Provinsi<input aria-label="Provinsi" value={province} onChange={(e) => setProvince(e.target.value)} placeholder="Provinsi" required maxLength={120} className="public-input mt-1.5" /></label>
+            <label className="block text-sm font-medium text-[#35546a] sm:col-span-2">Kota / Kabupaten<input aria-label="Kota atau kabupaten" value={city} onChange={(e) => setCity(e.target.value)} placeholder="Kota / kabupaten" required maxLength={120} className="public-input mt-1.5" /></label>
           </div>
         </div>
 
         {errorMsg && (
-          <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
-            <AlertCircle size={16} className="shrink-0" />
+          <div role="alert" className="flex items-start gap-3 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">
+            <AlertCircle size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
             <span>{errorMsg}</span>
           </div>
         )}
 
-        {/* Motivation field */}
-        <div>
-          <label className="block text-xs font-semibold text-slate-800 mb-1">
-            Motivasi Mengikuti Program <span className="text-rose-500">*</span>
-          </label>
+        <label className="block text-sm font-semibold text-[var(--public-navy)]">
+          Motivasi mengikuti program <span className="text-rose-600">*</span>
           <textarea
-            rows={3}
+            rows={4}
             value={motivation}
             onChange={(e) => setMotivation(e.target.value)}
-            placeholder="Jelaskan alasan Anda tertarik dan apa kontribusi terbaik yang ingin Anda berikan..."
+            placeholder="Jelaskan alasan Anda tertarik dan kontribusi yang ingin Anda berikan."
             required
-            className="w-full text-xs p-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 bg-white"
+            className="public-textarea mt-2"
           />
-          <p className="text-[11px] text-slate-400 mt-1">Minimal 1-2 kalimat deskriptif.</p>
-        </div>
+          <span className="mt-1 block text-xs font-normal text-[#60798d]">Tulis minimal beberapa kalimat yang jelas.</span>
+        </label>
 
-        {/* Custom program questions */}
-        <div className="space-y-3 pt-2 border-t border-slate-100">
-          <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700">
-            Pertanyaan Tambahan Penyelenggara ({program.partnerName})
-          </h4>
-
-          <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">
-              Pengalaman Terkait / Kesiapan Khusus (Opsional)
-            </label>
-            <input
-              type="text"
-              value={q1}
-              onChange={(e) => setQ1(e.target.value)}
-              placeholder="Contoh: Terbiasa aktivitas outdoor, pernah mengajar anak SD, dll."
-              className="w-full text-xs px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 bg-white"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">
-              Catatan Ketersediaan Waktu (Opsional)
-            </label>
-            <input
-              type="text"
-              value={q2}
-              onChange={(e) => setQ2(e.target.value)}
-              placeholder="Konfirmasi bahwa Anda dapat hadir penuh sesuai jadwal..."
-              className="w-full text-xs px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 bg-white"
-            />
-          </div>
-        </div>
-
-        {/* Commitment Agreement */}
-        <div className="pt-2 border-t border-slate-100">
-          <label className="flex items-start gap-2.5 text-xs text-slate-600 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={agreed}
-              onChange={(e) => setAgreed(e.target.checked)}
-              className="mt-0.5 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
-            />
-            <span>
-              Saya menyatakan data yang diisi benar dan berkomitmen hadir mengikuti seluruh rangkaian program dengan penuh rasa tanggung jawab.
-            </span>
+        <div className="space-y-4 border-t border-[#dce8f1] pt-5">
+          <h4 className="text-sm font-bold text-[var(--public-navy)]">Pertanyaan tambahan penyelenggara</h4>
+          <label className="block text-sm font-medium text-[#35546a]">
+            Pengalaman terkait (opsional)
+            <input type="text" value={q1} onChange={(e) => setQ1(e.target.value)} placeholder="Contoh: pernah mengajar, kegiatan lapangan, dsb." className="public-input mt-1.5" />
+          </label>
+          <label className="block text-sm font-medium text-[#35546a]">
+            Catatan ketersediaan waktu (opsional)
+            <input type="text" value={q2} onChange={(e) => setQ2(e.target.value)} placeholder="Konfirmasi ketersediaan sesuai jadwal program." className="public-input mt-1.5" />
           </label>
         </div>
 
-        {/* Actions */}
-        <div className="pt-3 flex items-center justify-end gap-3 border-t border-slate-100">
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-4 py-2 text-xs font-medium text-slate-700 hover:text-slate-900 border border-slate-300 rounded-lg"
-          >
+        <label className="flex items-start gap-3 rounded-xl border border-[#d7e4ee] bg-white p-4 text-sm text-[#476276]">
+          <input
+            type="checkbox"
+            checked={agreed}
+            onChange={(e) => setAgreed(e.target.checked)}
+            className="mt-1 h-4 w-4 rounded border-slate-300 text-[var(--public-blue)]"
+          />
+          <span>Saya menyatakan data yang diisi benar dan berkomitmen mengikuti rangkaian program dengan penuh tanggung jawab.</span>
+        </label>
+
+        <div className="flex flex-col-reverse gap-3 border-t border-[#dce8f1] pt-5 sm:flex-row sm:justify-end">
+          <button type="button" onClick={onClose} className="public-btn-secondary !rounded-xl">
             Batal
           </button>
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="px-5 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-xs transition-colors flex items-center gap-1.5 disabled:opacity-50"
-          >
-            {isSubmitting ? (
-              <span>Mengirim Aplikasi...</span>
-            ) : (
-              <>
-                <span>Kirim Pendaftaran</span>
-                <ArrowRight size={14} />
-              </>
-            )}
+          <button type="submit" disabled={isSubmitting} className="public-btn-primary !rounded-xl disabled:cursor-not-allowed disabled:opacity-60">
+            {isSubmitting ? <span>Mengirim pendaftaran...</span> : <><span>Kirim pendaftaran</span><ArrowRight size={16} aria-hidden="true" /></>}
           </button>
         </div>
       </form>

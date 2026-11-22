@@ -111,28 +111,109 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, initialMo
   };
 
   const title = mode === 'force_password' ? 'Ganti Kata Sandi Awal' : mode === 'recovery_password' ? 'Atur Ulang Kata Sandi' : 'Masuk ke Platform PSA';
-  const subtitle = mode === 'login' ? 'Masuk menggunakan akun PSA Anda' : 'Lindungi akun dengan kata sandi baru';
+  const subtitle = mode === 'login' ? 'Gunakan akun PSA Anda untuk mengakses portal.' : 'Lindungi akun dengan kata sandi baru.';
 
-  return <Modal isOpen={isOpen} onClose={() => { if (mode !== 'force_password') onClose(); }} title={title} subtitle={subtitle} maxWidth="md">
-    {errorMsg && <div role="alert" className="mb-4 flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700"><ShieldAlert size={16} className="mt-0.5 shrink-0" /><span>{errorMsg}</span></div>}
-    {successMsg && <p role="status" className="mb-4 rounded-lg bg-emerald-50 p-3 text-xs text-emerald-800">{successMsg}</p>}
+  return (
+    <Modal isOpen={isOpen} onClose={() => { if (mode !== 'force_password') onClose(); }} title={title} subtitle={subtitle} maxWidth="md">
+      {errorMsg && (
+        <div role="alert" className="mb-4 flex items-start gap-3 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">
+          <ShieldAlert size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
+          <span>{errorMsg}</span>
+        </div>
+      )}
+      {successMsg && <p role="status" className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">{successMsg}</p>}
 
-    {mode === 'login' && <form onSubmit={handleLoginSubmit} className="space-y-4">
-      <label className="block text-xs font-medium text-slate-700">Alamat Email
-        <span className="relative mt-1 block"><Mail size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" /><input type="email" autoComplete="username" value={loginEmail} onChange={e => setLoginEmail(e.target.value)} placeholder="nama@email.com" required className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-500" /></span>
-      </label>
-      <label className="block text-xs font-medium text-slate-700">Kata Sandi
-        <span className="relative mt-1 block"><Lock size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" /><input type={showPassword ? 'text' : 'password'} autoComplete="current-password" value={loginPassword} onChange={e => setLoginPassword(e.target.value)} required className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-20 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-500" /><button type="button" onClick={requestPasswordReset} className="absolute right-2 top-1/2 -translate-y-1/2 text-[11px] text-blue-700 hover:underline">Lupa sandi?</button></span>
-      </label>
-      <button type="button" onClick={() => setShowPassword(value => !value)} className="text-xs text-slate-500 hover:text-slate-800">{showPassword ? <EyeOff size={14} className="inline" /> : <Eye size={14} className="inline" />} Tampilkan/sembunyikan kata sandi</button>
-      <button type="submit" className="mt-2 flex w-full items-center justify-center gap-2 rounded-lg bg-blue-700 py-3 text-sm font-semibold text-white hover:bg-blue-800">Masuk <ArrowRight size={15} /></button>
-    </form>}
+      {mode === 'login' && (
+        <form onSubmit={handleLoginSubmit} className="space-y-4">
+          <label className="block text-sm font-semibold text-[var(--public-navy)]">
+            Alamat Email
+            <span className="relative mt-2 block">
+              <Mail size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#6b8294]" aria-hidden="true" />
+              <input
+                type="email"
+                autoComplete="username"
+                value={loginEmail}
+                onChange={(e) => setLoginEmail(e.target.value)}
+                placeholder="nama@email.com"
+                required
+                className="public-input !pl-11"
+              />
+            </span>
+          </label>
 
-    {(mode === 'force_password' || mode === 'recovery_password') && <form onSubmit={finishPasswordChange} className="space-y-4">
-      <p className="rounded-lg bg-amber-50 p-3 text-xs text-amber-900">{mode === 'force_password' ? 'Demi keamanan, ganti kata sandi sementara sebelum menggunakan portal mitra.' : 'Masukkan kata sandi baru untuk menyelesaikan reset akun.'}</p>
-      {mode === 'force_password' && <label className="block text-xs font-medium text-slate-700">Kata sandi saat ini<input type="password" autoComplete="current-password" required value={loginPassword} onChange={e => setLoginPassword(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white p-3 text-sm" /></label>}
-      <label className="block text-xs font-medium text-slate-700">Kata sandi baru<input type="password" autoComplete="new-password" minLength={8} required value={newPassword} onChange={e => setNewPassword(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white p-3 text-sm" /></label>
-      <button className="w-full rounded-lg bg-blue-700 py-3 text-sm font-bold text-white">Simpan dan lanjutkan</button>
-    </form>}
-  </Modal>;
+          <label className="block text-sm font-semibold text-[var(--public-navy)]">
+            Kata Sandi
+            <span className="relative mt-2 block">
+              <Lock size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#6b8294]" aria-hidden="true" />
+              <input
+                type={showPassword ? 'text' : 'password'}
+                autoComplete="current-password"
+                value={loginPassword}
+                onChange={(e) => setLoginPassword(e.target.value)}
+                required
+                className="public-input !pl-11 !pr-28"
+              />
+              <button
+                type="button"
+                onClick={requestPasswordReset}
+                className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg px-2 py-2 text-xs font-semibold text-[var(--public-blue)] hover:bg-blue-50"
+              >
+                Lupa sandi?
+              </button>
+            </span>
+          </label>
+
+          <button
+            type="button"
+            onClick={() => setShowPassword((value) => !value)}
+            className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-[#557086] hover:text-[var(--public-navy)]"
+          >
+            {showPassword ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
+            <span>{showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}</span>
+          </button>
+
+          <button type="submit" className="public-btn-primary !w-full !rounded-xl">
+            <span>Masuk</span>
+            <ArrowRight size={16} aria-hidden="true" />
+          </button>
+        </form>
+      )}
+
+      {(mode === 'force_password' || mode === 'recovery_password') && (
+        <form onSubmit={finishPasswordChange} className="space-y-4">
+          <p className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+            {mode === 'force_password'
+              ? 'Demi keamanan, ganti kata sandi sementara sebelum menggunakan portal mitra.'
+              : 'Masukkan kata sandi baru untuk menyelesaikan reset akun.'}
+          </p>
+          {mode === 'force_password' && (
+            <label className="block text-sm font-semibold text-[var(--public-navy)]">
+              Kata sandi saat ini
+              <input
+                type="password"
+                autoComplete="current-password"
+                required
+                value={loginPassword}
+                onChange={(e) => setLoginPassword(e.target.value)}
+                className="public-input mt-2"
+              />
+            </label>
+          )}
+          <label className="block text-sm font-semibold text-[var(--public-navy)]">
+            Kata sandi baru
+            <input
+              type="password"
+              autoComplete="new-password"
+              minLength={8}
+              required
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              className="public-input mt-2"
+            />
+          </label>
+          <button type="submit" className="public-btn-primary !w-full !rounded-xl">Simpan dan lanjutkan</button>
+        </form>
+      )}
+    </Modal>
+  );
 };

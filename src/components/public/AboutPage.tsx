@@ -1,114 +1,78 @@
 'use client';
 
 import React from 'react';
-import { ShieldCheck, Eye, Layers, Lock, Smartphone, CheckCircle2 } from 'lucide-react';
+import { ShieldCheck, Eye, Layers, Lock, Smartphone, CheckCircle2, Target, Compass } from 'lucide-react';
+import { Reveal } from './ui/Reveal';
+
+const principles = [
+  { title: 'Jelas & Terarah', desc: 'Pengguna memahami langkah berikutnya tanpa alur yang membingungkan.', icon: Eye },
+  { title: 'Transparan', desc: 'Status pendaftaran dan pengajuan dapat dilacak dengan catatan tindak lanjut.', icon: CheckCircle2 },
+  { title: 'Terstruktur', desc: 'Data akun, organisasi, program, dan pendaftar dipisahkan dengan rapi.', icon: Layers },
+  { title: 'Aman', desc: 'Setiap peran hanya mengakses data sesuai kewenangannya.', icon: Lock },
+  { title: 'Responsif', desc: 'Pengalaman tetap nyaman di ponsel, tablet, dan desktop.', icon: Smartphone },
+  { title: 'Inklusif', desc: 'Antarmuka dirancang dengan kontras, label, dan navigasi yang dapat diakses.', icon: ShieldCheck },
+];
 
 export const AboutPage: React.FC = () => {
-  const principles = [
-    {
-      title: 'Jelas & Terarah',
-      desc: 'Pengguna selalu memahami langkah berikutnya tanpa kebingungan alur atau tombol mati.',
-      icon: Eye,
-    },
-    {
-      title: 'Transparan',
-      desc: 'Status aplikasi relawan dan pengajuan kemitraan dapat dilacak realtime beserta catatan review.',
-      icon: CheckCircle2,
-    },
-    {
-      title: 'Terstruktur',
-      desc: 'Pemisahan tegas antara akun pengguna, profil organisasi, permohonan kemitraan, proposal program, dan data pendaftar.',
-      icon: Layers,
-    },
-    {
-      title: 'Aman & Hak Akses Ketat',
-      desc: 'Setiap peran (Relawan, Mitra, Admin) hanya dapat mengakses data sesuai batasan kewenangannya.',
-      icon: Lock,
-    },
-    {
-      title: 'Responsif & Adaptif',
-      desc: 'Pengalaman formulir multi-langkah dan pemantauan data tetap nyaman di desktop, tablet, dan ponsel.',
-      icon: Smartphone,
-    },
-    {
-      title: 'Aksesibel & Inklusif',
-      desc: 'Label formulir eksplisit, kontras warna terstandar WCAG AA, dan dukungan navigasi keyboard penuh.',
-      icon: ShieldCheck,
-    },
-  ];
-
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-16">
-      {/* Header */}
-      <div className="max-w-3xl space-y-4">
-        <div className="text-xs font-semibold uppercase tracking-wider text-blue-600">
-          Tentang Platform
-        </div>
-        <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
-          Menghubungkan Niat Baik dengan Tata Kelola Berdampak
-        </h1>
-        <p className="text-base text-slate-600 leading-relaxed">
-          PSA didirikan sebagai wadah kolaborasi terpusat untuk memberdayakan generasi muda Indonesia melalui aksi sosial nyata yang aman, terstandar, dan dapat dipertanggungjawabkan.
-        </p>
-      </div>
-
-      {/* Visi & Misi */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-        <div className="bg-white p-8 rounded-2xl border border-slate-200 shadow-xs space-y-3">
-          <h2 className="text-lg font-bold text-slate-900">Visi Kami</h2>
-          <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-            Menjadi ekosistem kemitraan kerelawanan paling tepercaya di Indonesia yang mampu mengakselerasi pencapaian tujuan pembangunan berkelanjutan (SDGs) melalui sinergi pemuda dan institusi.
-          </p>
-        </div>
-
-        <div className="bg-white p-8 rounded-2xl border border-slate-200 shadow-xs space-y-3">
-          <h2 className="text-lg font-bold text-slate-900">Misi Kami</h2>
-          <ul className="space-y-2 text-xs sm:text-sm text-slate-600">
-            <li className="flex items-start gap-2">
-              <span className="text-blue-600 font-bold">•</span>
-              <span>Memfasilitasi pemuda Indonesia dengan program kerelawanan yang bermutu dan aman.</span>
-            </li>
-            <li className="flex items-start gap-2">
-              <span className="text-blue-600 font-bold">•</span>
-              <span>Membantu organisasi sosial, yayasan, dan CSR mengelola relawan secara transparan.</span>
-            </li>
-            <li className="flex items-start gap-2">
-              <span className="text-blue-600 font-bold">•</span>
-              <span>Mendokumentasikan data analitik dampak sosial untuk evaluasi kebijakan berkelanjutan.</span>
-            </li>
-          </ul>
-        </div>
-      </div>
-
-      {/* Prinsip Produk Dokumen PSA */}
-      <div className="space-y-6">
-        <div>
-          <div className="text-xs font-semibold uppercase tracking-wider text-blue-600 mb-1">
-            Standar Rancang Bangun
+    <div className="pb-16 sm:pb-20">
+      <section className="public-container pt-8 sm:pt-12">
+        <Reveal className="public-surface-dark relative overflow-hidden rounded-[2rem] px-6 py-10 sm:px-10 sm:py-14">
+          <div className="public-grid-pattern absolute inset-0 opacity-20" aria-hidden="true" />
+          <div className="relative max-w-3xl">
+            <p className="public-eyebrow !text-[#9ec8eb] before:bg-[#9ec8eb]">Tentang PSA</p>
+            <h1 className="mt-4 font-[family-name:var(--font-display)] text-4xl font-bold tracking-tight text-white sm:text-5xl">
+              Menghubungkan niat baik dengan tata kelola yang dapat dipercaya.
+            </h1>
+            <p className="mt-5 max-w-2xl text-base leading-relaxed text-[#d5e4f0] sm:text-lg">
+              PSA Partnership Platform adalah ruang kolaborasi resmi untuk relawan, organisasi mitra, dan program sosial. Kami merancang proses yang jelas agar setiap kontribusi bisa bergerak dengan aman dan berdampak.
+            </p>
           </div>
-          <h2 className="text-2xl font-bold text-slate-900">
-            Prinsip Produk PSA
-          </h2>
-          <p className="text-xs text-slate-600 mt-1">
-            Panduan inti yang melandasi perancangan antarmuka pengguna dan arsitektur data sistem ini:
-          </p>
-        </div>
+        </Reveal>
+      </section>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <section className="public-container pt-10 sm:pt-14">
+        <div className="grid gap-5 lg:grid-cols-2">
+          <Reveal className="public-card p-6 sm:p-8">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--public-blue-soft)] text-[var(--public-blue)]"><Target size={22} aria-hidden="true" /></div>
+            <h2 className="mt-5 font-[family-name:var(--font-display)] text-2xl font-bold tracking-tight text-[var(--public-navy)]">Visi</h2>
+            <p className="mt-3 text-sm leading-relaxed text-[#557086] sm:text-base">
+              Menjadi ekosistem kemitraan kerelawanan yang tepercaya di Indonesia, mempertemukan generasi muda dan institusi untuk mempercepat dampak sosial yang terukur.
+            </p>
+          </Reveal>
+          <Reveal className="public-card p-6 sm:p-8" delay={0.05}>
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700"><Compass size={22} aria-hidden="true" /></div>
+            <h2 className="mt-5 font-[family-name:var(--font-display)] text-2xl font-bold tracking-tight text-[var(--public-navy)]">Misi</h2>
+            <ul className="mt-3 space-y-3 text-sm leading-relaxed text-[#557086] sm:text-base">
+              <li className="flex gap-3"><span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--public-blue)]" aria-hidden="true" />Memfasilitasi program kerelawanan yang bermutu dan aman bagi pemuda Indonesia.</li>
+              <li className="flex gap-3"><span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--public-blue)]" aria-hidden="true" />Membantu organisasi sosial, yayasan, dan CSR mengelola relawan secara transparan.</li>
+              <li className="flex gap-3"><span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--public-blue)]" aria-hidden="true" />Mendokumentasikan proses kolaborasi untuk evaluasi dan peningkatan program.</li>
+            </ul>
+          </Reveal>
+        </div>
+      </section>
+
+      <section className="public-container pt-16 sm:pt-20">
+        <Reveal className="max-w-2xl">
+          <p className="public-eyebrow">Prinsip produk</p>
+          <h2 className="public-title mt-3 text-3xl sm:text-4xl">Standar yang menjaga platform tetap kredibel</h2>
+          <p className="public-lead mt-3">Prinsip ini menjadi acuan saat kami merancang alur, tampilan, dan pengelolaan data di platform PSA.</p>
+        </Reveal>
+        <div className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {principles.map((p, idx) => {
             const Icon = p.icon;
             return (
-              <div key={idx} className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs space-y-3">
-                <div className="w-10 h-10 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
-                  <Icon size={20} />
+              <Reveal key={p.title} delay={idx * 0.04} className="public-card public-card-interactive p-6">
+                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#edf5fc] text-[var(--public-blue)]">
+                  <Icon size={20} aria-hidden="true" />
                 </div>
-                <h3 className="text-sm font-bold text-slate-900">{p.title}</h3>
-                <p className="text-xs text-slate-600 leading-relaxed">{p.desc}</p>
-              </div>
+                <h3 className="mt-4 font-[family-name:var(--font-display)] text-lg font-bold tracking-tight text-[var(--public-navy)]">{p.title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-[#557086]">{p.desc}</p>
+              </Reveal>
             );
           })}
         </div>
-      </div>
+      </section>
     </div>
   );
 };

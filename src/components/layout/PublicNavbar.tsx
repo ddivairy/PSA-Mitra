@@ -6,6 +6,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { Menu, X, ArrowRight, User as UserIcon, Building2, ShieldCheck, LogOut } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { PUBLIC_NAV_ITEMS, PUBLIC_ROUTES, PORTAL_PATHS, dashboardTabForRole, isPublicNavActive } from '../../lib/public-navigation';
+
 const psaLogo = '/images/2D PSA LOGO.png';
 
 export const PublicNavbar: React.FC = () => {
@@ -18,11 +19,14 @@ export const PublicNavbar: React.FC = () => {
 
   useEffect(() => {
     const updateScrollState = () => setIsScrolled(window.scrollY > 12);
-
     updateScrollState();
     window.addEventListener('scroll', updateScrollState, { passive: true });
     return () => window.removeEventListener('scroll', updateScrollState);
   }, []);
+
+  useEffect(() => {
+    setMobileMenuOpen(false);
+  }, [pathname]);
 
   const getPortalLabel = () => {
     if (role === 'volunteer') return 'Portal Relawan';
@@ -40,34 +44,33 @@ export const PublicNavbar: React.FC = () => {
     if (tab) router.push(PORTAL_PATHS[tab]);
   };
 
-  return (
-    <header className="sticky top-0 z-40 w-full px-3 transition-all sm:px-5 lg:px-7">
-      <div className={`mx-auto flex w-full max-w-screen-2xl flex-wrap items-center justify-between gap-x-3 gap-y-0 rounded-2xl px-4 py-2.5 transition-all duration-300 ease-out sm:flex-nowrap sm:gap-4 sm:px-6 xl:px-8 ${
-        isScrolled
-          ? 'bg-[#111c23]/92 shadow-[0_8px_20px_rgba(4,17,27,0.16)] backdrop-blur-sm'
-          : 'bg-[#111c23] shadow-[0_4px_14px_rgba(4,17,27,0.12)]'
-      }`}>
-        <div className="flex min-h-10 w-full items-center justify-between gap-3 xl:w-auto xl:flex-1">
-          <div className="flex shrink-0 items-center gap-3">
-            <Link
-              href={PUBLIC_ROUTES.home}
-              className="group flex items-center gap-2.5 rounded-full text-left"
-            >
-              <div className="w-9 h-9 rounded-xl bg-[#0B2238] text-white flex items-center justify-center font-bold text-lg shadow-xs group-hover:bg-[#5C80B6] transition-colors">
-                <img src={psaLogo} alt="Logo PSA" className="h-full w-full object-contain" />
-              </div>
-              <div>
-                <span className="block whitespace-nowrap text-sm font-bold leading-tight tracking-tight text-white sm:text-base">
-                  Partnership Platform
-                </span>
-                <span className="text-[9px] font-semibold uppercase tracking-wider text-[#b5c6d1] sm:text-[10px]">
-                  Kemitraan &amp; Relawan
-                </span>
-              </div>
-            </Link>
-          </div>
+  const portalIcon = role === 'partner' ? <Building2 size={16} aria-hidden="true" /> : role === 'admin' ? <ShieldCheck size={16} aria-hidden="true" /> : <UserIcon size={16} aria-hidden="true" />;
 
-          <nav className="hidden flex-1 items-center justify-center gap-0.5 text-sm font-medium text-white xl:flex xl:gap-1.5">
+  return (
+    <header className="sticky top-0 z-50 px-3 pt-3 sm:px-5 lg:px-6">
+      <div
+        className={`mx-auto w-full max-w-[1240px] rounded-2xl border transition-all duration-300 ${
+          isScrolled
+            ? 'border-[#d5e3ef] bg-white/92 shadow-[0_10px_30px_rgba(11,34,56,0.08)] backdrop-blur-md'
+            : 'border-[#dbe7f1]/80 bg-white/86 shadow-[0_4px_18px_rgba(11,34,56,0.04)] backdrop-blur-sm'
+        }`}
+      >
+        <div className="flex items-center justify-between gap-3 px-4 py-3 sm:px-5">
+          <Link href={PUBLIC_ROUTES.home} className="group flex min-h-11 items-center gap-3 rounded-xl pr-2">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--public-navy)] shadow-sm transition-colors group-hover:bg-[var(--public-blue)]">
+              <img src={psaLogo} alt="" className="h-full w-full object-contain p-0.5" />
+            </div>
+            <div className="min-w-0">
+              <span className="block font-[family-name:var(--font-display)] text-sm font-bold tracking-tight text-[var(--public-navy)] sm:text-base">
+                Partnership Platform
+              </span>
+              <span className="block text-[11px] font-semibold tracking-[0.08em] text-[#557086] uppercase">
+                Kemitraan & Relawan
+              </span>
+            </div>
+          </Link>
+
+          <nav aria-label="Navigasi utama" className="hidden items-center gap-1 xl:flex">
             {PUBLIC_NAV_ITEMS.map((link) => {
               const isActive = isPublicNavActive(pathname, link.href);
               return (
@@ -75,10 +78,10 @@ export const PublicNavbar: React.FC = () => {
                   key={link.href}
                   href={link.href}
                   aria-current={isActive ? 'page' : undefined}
-                  className={`whitespace-nowrap rounded-lg px-2 py-2 text-xs transition-colors xl:px-3 xl:text-sm ${
+                  className={`inline-flex min-h-11 items-center rounded-xl px-3.5 text-sm font-semibold transition-colors ${
                     isActive
-                      ? 'bg-white/10 font-semibold text-white'
-                      : 'text-white/75 hover:bg-white/5 hover:text-white'
+                      ? 'bg-[var(--public-blue-soft)] text-[var(--public-navy)]'
+                      : 'text-[#35546a] hover:bg-slate-100 hover:text-[var(--public-navy)]'
                   }`}
                 >
                   {link.label}
@@ -87,113 +90,106 @@ export const PublicNavbar: React.FC = () => {
             })}
           </nav>
 
-          <div className="hidden shrink-0 items-center justify-end gap-2 xl:flex xl:flex-1">
+          <div className="hidden items-center gap-2 xl:flex">
             {role !== 'public' && currentUser ? (
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={enterPortal}
-                  className="flex items-center gap-1.5 rounded-xl bg-[#3479c5] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#2868ad]"
-                >
-                  {role === 'volunteer' && <UserIcon size={14} className="text-[#3479c5]" />}
-                  {role === 'partner' && <Building2 size={14} className="text-[#3479c5]" />}
-                  {role === 'admin' && <ShieldCheck size={14} className="text-[#3479c5]" />}
+              <>
+                <button type="button" onClick={enterPortal} className="public-btn-primary !min-h-11 !px-4 !py-2.5 !text-sm">
+                  {portalIcon}
                   <span>Masuk ke {getPortalLabel()}</span>
-                  <ArrowRight size={14} />
+                  <ArrowRight size={15} aria-hidden="true" />
                 </button>
                 <button
+                  type="button"
                   onClick={logoutToPublic}
-                  className="rounded-lg p-2 text-white/75 transition-colors hover:bg-white/10 hover:text-white"
+                  className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[#cddce8] text-[#476276] transition-colors hover:bg-slate-100 hover:text-[var(--public-navy)]"
+                  aria-label="Keluar akun"
                   title="Keluar"
                 >
-                  <LogOut size={16} />
+                  <LogOut size={18} aria-hidden="true" />
                 </button>
-              </div>
+              </>
             ) : (
-              <div className="flex items-center gap-2.5">
-                <Link
-                  href={PUBLIC_ROUTES.registerVolunteer}
-                  className="whitespace-nowrap rounded-xl border border-white/25 px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-white/10"
-                >
+              <>
+                <Link href={PUBLIC_ROUTES.registerVolunteer} className="public-btn-secondary !min-h-11 !px-4 !py-2.5 !text-sm">
                   Daftar Relawan
                 </Link>
-                <Link
-                  href={PUBLIC_ROUTES.registerPartner}
-                  className="whitespace-nowrap rounded-xl bg-[#3479c5] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#2868ad]"
-                >
+                <Link href={PUBLIC_ROUTES.registerPartner} className="public-btn-primary !min-h-11 !px-4 !py-2.5 !text-sm">
                   Daftar Mitra
                 </Link>
-              </div>
+              </>
             )}
           </div>
 
           <button
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="rounded-lg border border-white/20 px-3 py-2 text-white transition-colors hover:bg-white/10 xl:hidden"
+            type="button"
+            onClick={() => setMobileMenuOpen((v) => !v)}
+            className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[#cddce8] text-[var(--public-navy)] transition-colors hover:bg-slate-100 xl:hidden"
             aria-label={mobileMenuOpen ? 'Tutup menu' : 'Buka menu'}
             aria-expanded={mobileMenuOpen}
+            aria-controls="public-mobile-nav"
           >
-            {mobileMenuOpen ? <X size={19} /> : <Menu size={19} />}
+            {mobileMenuOpen ? <X size={20} aria-hidden="true" /> : <Menu size={20} aria-hidden="true" />}
           </button>
         </div>
 
         {mobileMenuOpen && (
-          <div className="w-full space-y-1 border-t border-white/10 pt-3 xl:hidden">
-            {PUBLIC_NAV_ITEMS.map((link) => {
-              const isActive = isPublicNavActive(pathname, link.href);
-              return (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  aria-current={isActive ? 'page' : undefined}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className={`w-full rounded-lg px-4 py-3 text-left text-sm font-medium transition-colors ${
-                    isActive ? 'bg-white/10 font-semibold text-white' : 'text-white/75 hover:bg-white/5 hover:text-white'
-                  }`}
-                >
-                  {link.label}
-                </Link>
-              );
-            })}
+          <div id="public-mobile-nav" className="border-t border-[#dce8f1] px-4 py-4 xl:hidden">
+            <nav aria-label="Navigasi mobile" className="space-y-1">
+              {PUBLIC_NAV_ITEMS.map((link) => {
+                const isActive = isPublicNavActive(pathname, link.href);
+                return (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    aria-current={isActive ? 'page' : undefined}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className={`flex min-h-11 items-center rounded-xl px-4 text-sm font-semibold transition-colors ${
+                      isActive ? 'bg-[var(--public-blue-soft)] text-[var(--public-navy)]' : 'text-[#35546a] hover:bg-slate-100'
+                    }`}
+                  >
+                    {link.label}
+                  </Link>
+                );
+              })}
+            </nav>
 
-            {role !== 'public' ? (
-              <div className="space-y-2 border-t border-white/15 pt-4">
-                <button
-                  onClick={() => {
-                    enterPortal();
-                    setMobileMenuOpen(false);
-                  }}
-                  className="w-full rounded-xl bg-[#3479c5] py-3 text-center text-sm font-semibold text-white transition-colors hover:bg-[#2868ad]"
-                >
-                  Masuk ke {getPortalLabel()}
-                </button>
-                <button
-                  onClick={() => {
-                    logoutToPublic();
-                    setMobileMenuOpen(false);
-                  }}
-                  className="w-full rounded-xl border border-white/20 py-3 text-center text-sm font-semibold text-white transition-colors hover:bg-white/10"
-                >
-                  Keluar Akun
-                </button>
-              </div>
-            ) : (
-              <div className="grid grid-cols-2 gap-2 border-t border-white/15 pt-4">
-                <Link
-                  href={PUBLIC_ROUTES.registerVolunteer}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="w-full rounded-xl border border-white/20 py-3 text-center text-sm font-semibold text-white transition-colors hover:bg-white/10"
-                >
-                  Daftar Relawan
-                </Link>
-                <Link
-                  href={PUBLIC_ROUTES.registerPartner}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="w-full rounded-xl bg-[#3479c5] py-3 text-center text-sm font-semibold text-white transition-colors hover:bg-[#2868ad]"
-                >
-                  Daftar Mitra
-                </Link>
-              </div>
-            )}
+            <div className="mt-4 grid gap-2 border-t border-[#dce8f1] pt-4 sm:grid-cols-2">
+              {role !== 'public' && currentUser ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      enterPortal();
+                      setMobileMenuOpen(false);
+                    }}
+                    className="public-btn-primary !w-full"
+                  >
+                    {portalIcon}
+                    <span>Masuk ke {getPortalLabel()}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      logoutToPublic();
+                      setMobileMenuOpen(false);
+                    }}
+                    className="public-btn-secondary !w-full"
+                  >
+                    <LogOut size={16} aria-hidden="true" />
+                    <span>Keluar Akun</span>
+                  </button>
+                </>
+              ) : (
+                <>
+                  <Link href={PUBLIC_ROUTES.registerVolunteer} onClick={() => setMobileMenuOpen(false)} className="public-btn-secondary !w-full">
+                    Daftar Relawan
+                  </Link>
+                  <Link href={PUBLIC_ROUTES.registerPartner} onClick={() => setMobileMenuOpen(false)} className="public-btn-primary !w-full">
+                    Daftar Mitra
+                  </Link>
+                </>
+              )}
+            </div>
           </div>
         )}
       </div>

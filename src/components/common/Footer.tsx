@@ -2,144 +2,88 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { Mail, Phone, MapPin, ShieldCheck } from 'lucide-react';
+import { Mail, Phone, MapPin, ShieldCheck, ArrowUpRight } from 'lucide-react';
 import { PUBLIC_ROUTES } from '../../lib/public-navigation';
+
 const psaLogo = '/images/2D PSA LOGO.png';
 
 export const Footer: React.FC = () => {
   const volunteerPortalEnabled = process.env.NEXT_PUBLIC_PORTAL_VOLUNTEER_ENABLED === 'true';
+
   return (
-    <footer className="bg-[#0B2238] text-slate-300 border-t border-slate-800 mt-20">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-8 lg:gap-12">
-          <div className="lg:col-span-2 space-y-4">
-            <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-xl bg-[#5C80B6] text-white flex items-center justify-center font-bold text-base">
-                <img src={psaLogo} alt="Logo PSA" className="h-full w-full object-contain" />
+    <footer className="mt-8 border-t border-[#d7e4ee] bg-[#f9fcff] text-[#476276]">
+      <div className="public-container py-14 lg:py-16">
+        <div className="grid gap-10 lg:grid-cols-12 lg:gap-8">
+          <div className="space-y-5 lg:col-span-4">
+            <Link href={PUBLIC_ROUTES.home} className="inline-flex items-center gap-3">
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--public-navy)]">
+                <img src={psaLogo} alt="" className="h-full w-full object-contain p-0.5" />
               </div>
-              <span className="text-lg font-bold text-white tracking-tight">
-                PSA Partnership Platform
-              </span>
-            </div>
-            <p className="text-sm text-slate-300 leading-relaxed max-w-sm">
-              Platform ekosistem kolaborasi berdampak yang menjembatani generasi muda relawan, organisasi mitra, korporasi CSR, dan inisiatif pemberdayaan masyarakat Indonesia.
+              <div>
+                <span className="block font-[family-name:var(--font-display)] text-lg font-bold tracking-tight text-[var(--public-navy)]">
+                  PSA Partnership Platform
+                </span>
+                <span className="text-xs font-medium text-[#5c7487]">Kemitraan & relawan untuk dampak sosial</span>
+              </div>
+            </Link>
+            <p className="max-w-sm text-sm leading-relaxed">
+              Ruang kolaborasi resmi PSA untuk menghubungkan relawan, organisasi mitra, dan program sosial yang dikelola dengan transparan.
             </p>
-            <div className="pt-2 text-xs text-slate-400 space-y-1.5">
-              <div className="flex items-center gap-2">
-                <MapPin size={14} className="text-slate-400 shrink-0" />
+            <div className="space-y-3 text-sm">
+              <div className="flex items-start gap-3">
+                <MapPin size={16} className="mt-0.5 shrink-0 text-[var(--public-blue)]" aria-hidden="true" />
                 <span>Gedung Kemitraan PSA, Jl. Rasuna Said Kav. B-12, Jakarta Selatan</span>
               </div>
-              <div className="flex items-center gap-2">
-                <Mail size={14} className="text-slate-400 shrink-0" />
+              <a href="mailto:kemitraan@psa-platform.org" className="flex min-h-11 items-center gap-3 hover:text-[var(--public-blue)]">
+                <Mail size={16} className="shrink-0 text-[var(--public-blue)]" aria-hidden="true" />
                 <span>kemitraan@psa-platform.org</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Phone size={14} className="text-slate-400 shrink-0" />
+              </a>
+              <div className="flex items-start gap-3">
+                <Phone size={16} className="mt-0.5 shrink-0 text-[var(--public-blue)]" aria-hidden="true" />
                 <span>(021) 7890-2134 / WhatsApp: 0812-9876-5432</span>
               </div>
             </div>
           </div>
 
-          <div>
-            <h4 className="text-xs font-semibold text-white uppercase tracking-wider mb-3">
-              Untuk Relawan
-            </h4>
-            <ul className="space-y-2 text-xs">
-              <li>
-                <Link href={PUBLIC_ROUTES.programs} className="hover:text-white transition-colors">
-                  Eksplorasi Program
-                </Link>
-              </li>
-              <li>
-                <Link href={PUBLIC_ROUTES.programs} className="hover:text-white transition-colors">
-                  Kategori Kegiatan
-                </Link>
-              </li>
-              {volunteerPortalEnabled && <li>
-                <Link href="/relawan/dashboard" className="hover:text-white transition-colors">
-                  Panduan Pendaftaran
-                </Link>
-              </li>}
-              {volunteerPortalEnabled && <li>
-                <Link href="/relawan/program" className="hover:text-white transition-colors">
-                  Pelacakan Aplikasi
-                </Link>
-              </li>}
-              <li>
-                <Link href={PUBLIC_ROUTES.about} className="hover:text-white transition-colors">
-                  Sertifikat &amp; Pengakuan
-                </Link>
-              </li>
-            </ul>
-          </div>
+          <div className="grid gap-8 sm:grid-cols-3 lg:col-span-8">
+            <div>
+              <h2 className="font-[family-name:var(--font-display)] text-sm font-bold tracking-tight text-[var(--public-navy)]">Untuk Relawan</h2>
+              <ul className="mt-4 space-y-1 text-sm">
+                <li><Link href={PUBLIC_ROUTES.programs} className="inline-flex min-h-11 items-center hover:text-[var(--public-blue)]">Eksplorasi Program</Link></li>
+                <li><Link href={PUBLIC_ROUTES.registerVolunteer} className="inline-flex min-h-11 items-center hover:text-[var(--public-blue)]">Daftar Relawan</Link></li>
+                {volunteerPortalEnabled && <li><Link href="/relawan/dashboard" className="inline-flex min-h-11 items-center hover:text-[var(--public-blue)]">Portal Relawan</Link></li>}
+                <li><Link href={PUBLIC_ROUTES.about} className="inline-flex min-h-11 items-center hover:text-[var(--public-blue)]">Tentang PSA</Link></li>
+              </ul>
+            </div>
 
-          <div>
-            <h4 className="text-xs font-semibold text-white uppercase tracking-wider mb-3">
-              Untuk Mitra
-            </h4>
-            <ul className="space-y-2 text-xs">
-              <li>
-                <Link href={PUBLIC_ROUTES.becomePartner} className="hover:text-white transition-colors">
-                  Mengapa Bermitra
-                </Link>
-              </li>
-              <li>
-                <Link href={PUBLIC_ROUTES.becomePartner} className="hover:text-white transition-colors">
-                  Alur Kemitraan Baru
-                </Link>
-              </li>
-              <li>
-                <Link href={PUBLIC_ROUTES.registerPartner} className="hover:text-white transition-colors">
-                  Form Registrasi Organisasi
-                </Link>
-              </li>
-              <li>
-                <Link href={PUBLIC_ROUTES.partners} className="hover:text-white transition-colors">
-                  Direktori Mitra Aktif
-                </Link>
-              </li>
-              <li>
-                <Link href={PUBLIC_ROUTES.registerPartner} className="hover:text-white transition-colors">
-                  Daftar Mitra
-                </Link>
-              </li>
-            </ul>
-          </div>
+            <div>
+              <h2 className="font-[family-name:var(--font-display)] text-sm font-bold tracking-tight text-[var(--public-navy)]">Untuk Mitra</h2>
+              <ul className="mt-4 space-y-1 text-sm">
+                <li><Link href={PUBLIC_ROUTES.becomePartner} className="inline-flex min-h-11 items-center hover:text-[var(--public-blue)]">Mengapa Bermitra</Link></li>
+                <li><Link href={PUBLIC_ROUTES.registerPartner} className="inline-flex min-h-11 items-center hover:text-[var(--public-blue)]">Ajukan Kemitraan</Link></li>
+                <li><Link href={PUBLIC_ROUTES.partners} className="inline-flex min-h-11 items-center hover:text-[var(--public-blue)]">Direktori Mitra</Link></li>
+                <li><Link href={PUBLIC_ROUTES.programs} className="inline-flex min-h-11 items-center gap-1 hover:text-[var(--public-blue)]">Program Kolaborasi <ArrowUpRight size={14} aria-hidden="true" /></Link></li>
+              </ul>
+            </div>
 
-          <div>
-            <h4 className="text-xs font-semibold text-white uppercase tracking-wider mb-3">
-              Tata Kelola &amp; Legal
-            </h4>
-            <ul className="space-y-2 text-xs">
-              <li>
-                <Link href={PUBLIC_ROUTES.about} className="hover:text-white transition-colors">
-                  Tentang PSA &amp; Prinsip
-                </Link>
-              </li>
-              <li>
-                <span className="text-slate-400">Kode Etik Relawan</span>
-              </li>
-              <li>
-                <span className="text-slate-400">Kebijakan Privasi Data</span>
-              </li>
-              <li>
-                <span className="text-slate-400">Standar Keselamatan Kerja</span>
-              </li>
-              <li>
-                <span className="text-slate-400">FAQ &amp; Bantuan</span>
-              </li>
-            </ul>
+            <div>
+              <h2 className="font-[family-name:var(--font-display)] text-sm font-bold tracking-tight text-[var(--public-navy)]">Tata Kelola</h2>
+              <ul className="mt-4 space-y-1 text-sm">
+                <li><Link href={PUBLIC_ROUTES.about} className="inline-flex min-h-11 items-center hover:text-[var(--public-blue)]">Prinsip Platform</Link></li>
+                <li><span className="inline-flex min-h-11 items-center text-[#60798d]">Kode Etik Relawan</span></li>
+                <li><span className="inline-flex min-h-11 items-center text-[#60798d]">Kebijakan Privasi Data</span></li>
+                <li><span className="inline-flex min-h-11 items-center text-[#60798d]">Standar Keselamatan Kerja</span></li>
+              </ul>
+            </div>
           </div>
         </div>
 
-        <div className="border-t border-slate-800 mt-12 pt-6 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-400 gap-4">
+        <div className="mt-10 flex flex-col gap-4 border-t border-[#d7e4ee] pt-6 text-sm sm:flex-row sm:items-center sm:justify-between">
           <p>© 2026 PSA Partnership Platform. Seluruh hak cipta dilindungi.</p>
-          <div className="flex items-center gap-4">
-            <span className="flex items-center gap-1 text-slate-300">
-              <ShieldCheck size={14} className="text-emerald-400" />
-              Verifikasi Kemitraan Resmi Terpadu
-            </span>
-          </div>
+          <p className="inline-flex items-center gap-2 font-medium text-[var(--public-navy)]">
+            <ShieldCheck size={16} className="text-emerald-600" aria-hidden="true" />
+            Kemitraan terverifikasi oleh PSA
+          </p>
         </div>
       </div>
     </footer>

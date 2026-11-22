@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useId, useRef } from 'react';
 import { X } from 'lucide-react';
 
 interface ModalProps {
@@ -20,6 +20,9 @@ export const Modal: React.FC<ModalProps> = ({
   children,
   maxWidth = '2xl',
 }) => {
+  const titleId = useId();
+  const panelRef = useRef<HTMLDivElement>(null);
+
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
@@ -27,6 +30,7 @@ export const Modal: React.FC<ModalProps> = ({
     if (isOpen) {
       document.body.style.overflow = 'hidden';
       window.addEventListener('keydown', handleKeyDown);
+      panelRef.current?.focus();
     }
     return () => {
       document.body.style.overflow = 'unset';
@@ -47,40 +51,41 @@ export const Modal: React.FC<ModalProps> = ({
   }[maxWidth];
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto">
-      {/* Backdrop */}
-      <div 
-        className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity duration-200" 
-        onClick={onClose} 
+    <div className="fixed inset-0 z-[70] overflow-y-auto">
+      <div
+        className="fixed inset-0 bg-[#082033]/55 backdrop-blur-[2px]"
+        onClick={onClose}
         aria-hidden="true"
       />
 
-      <div className="flex min-h-full items-center justify-center p-4 text-center sm:p-6">
-        <div 
-          className={`relative transform overflow-hidden rounded-xl bg-white text-left align-middle shadow-xl transition-all w-full ${widthClasses} border border-slate-200`}
+      <div className="flex min-h-full items-end justify-center p-3 sm:items-center sm:p-6">
+        <div
+          ref={panelRef}
+          tabIndex={-1}
+          className={`relative w-full ${widthClasses} overflow-hidden rounded-2xl border border-[#d7e4ee] bg-white text-left shadow-[0_24px_70px_rgba(9,45,67,0.22)] outline-none`}
           onClick={(e) => e.stopPropagation()}
           role="dialog"
           aria-modal="true"
+          aria-labelledby={titleId}
         >
-          {/* Header */}
-          <div className="flex items-start justify-between border-b border-slate-200 px-6 py-4.5 bg-slate-50/50">
-            <div>
-              <h3 className="text-lg font-semibold text-slate-900">{title}</h3>
-              {subtitle && <p className="text-xs text-slate-500 mt-0.5">{subtitle}</p>}
+          <div className="flex items-start justify-between gap-4 border-b border-[#dce8f1] bg-[#f8fbfe] px-5 py-4 sm:px-6">
+            <div className="min-w-0">
+              <h3 id={titleId} className="font-[family-name:var(--font-display)] text-lg font-bold tracking-tight text-[var(--public-navy)]">
+                {title}
+              </h3>
+              {subtitle && <p className="mt-1 text-sm text-[#557086]">{subtitle}</p>}
             </div>
             <button
+              type="button"
               onClick={onClose}
-              className="rounded-lg p-1 text-slate-400 hover:bg-slate-200 hover:text-slate-700 transition-colors focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#d3e1ec] text-[#557086] transition-colors hover:bg-white hover:text-[var(--public-navy)]"
               aria-label="Tutup dialog"
             >
-              <X size={20} />
+              <X size={20} aria-hidden="true" />
             </button>
           </div>
 
-          {/* Body */}
-          <div className="px-6 py-5 max-h-[75vh] overflow-y-auto">
-            {children}
-          </div>
+          <div className="max-h-[78vh] overflow-y-auto px-5 py-5 sm:px-6">{children}</div>
         </div>
       </div>
     </div>

@@ -2,436 +2,317 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { 
-  ArrowRight, 
-  Calendar, 
-  MapPin, 
-  Users, 
-  Building2, 
-  HeartHandshake, 
-  ChevronRight,
-  HelpCircle,
-  ShieldCheck
-} from 'lucide-react';
+import { ArrowRight, Calendar, MapPin, Users, Building2, ChevronRight, ShieldCheck, Compass, FileCheck2, HeartHandshake, Sparkles } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { PUBLIC_ROUTES } from '../../lib/public-navigation';
+import { Reveal } from './ui/Reveal';
+import { ProgramPointsSlot } from './ui/ProgramPointsSlot';
+import { getCategoryStyle } from './ui/category';
+
+const faqs = [
+  {
+    q: 'Apakah mengirim pendaftaran otomatis membuat saya diterima sebagai relawan atau mitra?',
+    a: 'Tidak. Admin PSA meninjau pendaftaran relawan dan pengajuan organisasi. Akun portal mitra baru dibuat setelah pengajuan disetujui.',
+  },
+  {
+    q: 'Bagaimana alur persetujuan untuk organisasi mitra baru?',
+    a: 'Organisasi mengisi profil perwakilan dan dokumen pendukung. Admin PSA meninjau kelengkapan berkas dan dapat menyetujui, meminta revisi dengan catatan perbaikan, atau menolak.',
+  },
+  {
+    q: 'Apakah ada biaya untuk menjadi relawan atau mitra di PSA?',
+    a: 'Seluruh pendaftaran relawan dan pengajuan kemitraan program dampak sosial di platform PSA gratis.',
+  },
+  {
+    q: 'Apakah saya bisa mendaftar lebih dari satu program sekaligus?',
+    a: 'Bisa, selama jadwal pelaksanaan program tidak bertabrakan dan Anda memiliki ketersediaan waktu untuk mengikuti kegiatan secara penuh.',
+  },
+];
 
 export const PublicLanding: React.FC = () => {
   const { programs, partners } = useApp();
+  const [activeFaq, setActiveFaq] = useState<number | null>(0);
 
-  const [activeFaq, setActiveFaq] = useState<number | null>(null);
+  const publishedPrograms = programs.filter((p) => p.publishedStatus === 'published').slice(0, 3);
+  const openProgramCount = programs.filter((p) => p.publishedStatus === 'published').length;
+  const verifiedPartnerCount = partners.filter((partner) => partner.status === 'approved').length;
+  const provinceCount = new Set([...programs, ...partners].map((item) => item.province).filter(Boolean)).size;
 
-  const publishedPrograms = programs.filter(p => p.publishedStatus === 'published').slice(0, 3);
-  const openProgramCount = programs.filter(p => p.publishedStatus === 'published').length;
-  const verifiedPartnerCount = partners.filter(partner => partner.status === 'approved').length;
-  const provinceCount = new Set([...programs, ...partners].map(item => item.province).filter(Boolean)).size;
-
-  const faqs = [
-    {
-      q: 'Apakah mengirim pendaftaran otomatis membuat saya diterima sebagai relawan atau mitra?',
-      a: 'Tidak. Admin PSA meninjau pendaftaran relawan dan pengajuan organisasi. Akun portal mitra baru dibuat setelah pengajuan disetujui.',
-    },
-    {
-      q: 'Bagaimana alur persetujuan untuk organisasi mitra baru?',
-      a: 'Organisasi mengisi profil perwakilan dan dokumen pendukung. Admin PSA meninjau kelengkapan berkas dan dapat menyetujui, meminta revisi dengan catatan perbaikan, atau menolak.',
-    },
-    {
-      q: 'Apakah ada biaya untuk menjadi relawan atau mitra di PSA?',
-      a: 'Seluruh pendaftaran relawan dan pengajuan kemitraan program dampak sosial di platform PSA adalah 100% gratis tanpa dipungut biaya apapun.',
-    },
-    {
-      q: 'Apakah saya bisa mendaftar lebih dari satu program volunteer sekaligus?',
-      a: 'Bisa, asalkan jadwal pelaksanaan program tidak bertabrakan dan Anda memiliki ketersediaan waktu untuk hadir secara penuh.',
-    },
+  const stats = [
+    { value: openProgramCount, label: 'Program terbuka', note: 'Siap diikuti relawan' },
+    { value: verifiedPartnerCount, label: 'Mitra terverifikasi', note: 'Telah ditinjau PSA' },
+    { value: provinceCount, label: 'Provinsi jangkauan', note: 'Jejaring lintas daerah' },
   ];
 
   return (
-    <div className="space-y-20 pb-16">
-      {/* Hero Section */}
-      <section className="relative overflow-hidden bg-white border-b border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 lg:py-20">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-            {/* Left Content */}
-            <div className="lg:col-span-7 space-y-6">
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-slate-900 leading-[1.15] text-balance">
-                Sinergi Nyata Relawan &amp; Organisasi untuk Indonesia Berdaya
+    <div className="pb-16 sm:pb-20">
+      <section className="relative overflow-hidden px-3 pt-4 sm:px-5 lg:px-6">
+        <div className="public-surface-dark relative mx-auto max-w-[1240px] overflow-hidden rounded-[2rem] px-5 py-10 sm:px-8 sm:py-14 lg:px-12 lg:py-16">
+          <div className="public-grid-pattern absolute inset-0 opacity-30" aria-hidden="true" />
+          <div className="absolute -right-20 -top-24 h-72 w-72 rounded-full bg-[#3479c5]/25 blur-3xl" aria-hidden="true" />
+          <div className="absolute -bottom-16 left-10 h-56 w-56 rounded-full bg-[#7ec0ff]/15 blur-3xl" aria-hidden="true" />
+
+          <div className="relative grid gap-10 lg:grid-cols-12 lg:items-center">
+            <Reveal className="lg:col-span-7">
+              <p className="public-eyebrow !text-[#9ec8eb] before:bg-[#9ec8eb]">Platform resmi PSA</p>
+              <h1 className="mt-5 max-w-3xl font-[family-name:var(--font-display)] text-4xl font-bold tracking-tight text-white sm:text-5xl lg:text-[3.6rem] lg:leading-[1.05]">
+                Tempat relawan dan mitra bergerak bersama untuk dampak nyata.
               </h1>
-
-              <p className="text-base sm:text-lg text-slate-600 leading-relaxed max-w-2xl">
-                Wadahi aksi nyata generasi muda melalui program kerelawanan terstruktur, dan buka peluang kolaborasi strategis antara komunitas, yayasan nirlaba, serta korporasi CSR terpercaya.
+              <p className="mt-5 max-w-2xl text-base leading-relaxed text-[#d5e4f0] sm:text-lg">
+                Jelajahi program sosial terverifikasi, daftar sebagai relawan, atau ajukan kemitraan organisasi melalui alur yang jelas dan transparan.
               </p>
-
-              <div className="flex flex-wrap items-center gap-3 pt-2">
-                <Link
-                  href={PUBLIC_ROUTES.programs}
-                  className="px-6 py-3 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-sm transition-colors flex items-center gap-2"
-                >
-                  <span>Jelajahi Program</span>
-                  <ArrowRight size={16} />
+              <div className="mt-8 flex flex-wrap gap-3">
+                <Link href={PUBLIC_ROUTES.programs} className="public-btn-primary !bg-white !text-[var(--public-navy)] !shadow-none hover:!bg-[#eef6ff]">
+                  Jelajahi Program
+                  <ArrowRight size={16} aria-hidden="true" />
                 </Link>
-                <Link
-                  href={PUBLIC_ROUTES.registerVolunteer}
-                  className="px-5 py-3 text-sm font-medium text-slate-700 hover:text-slate-900 bg-white border border-slate-300 hover:border-slate-400 rounded-lg transition-colors"
-                >
+                <Link href={PUBLIC_ROUTES.registerVolunteer} className="public-btn-ghost">
                   Daftar Relawan
                 </Link>
-                <Link
-                  href={PUBLIC_ROUTES.registerPartner}
-                  className="px-5 py-3 text-sm font-medium text-blue-700 hover:text-blue-800 bg-blue-50 hover:bg-blue-100 rounded-lg transition-colors"
-                >
-                  Daftar Mitra
+                <Link href={PUBLIC_ROUTES.registerPartner} className="public-btn-ghost">
+                  Ajukan Kemitraan
                 </Link>
               </div>
-
-              {/* Trust markers */}
-              <div className="pt-6 border-t border-slate-100 grid grid-cols-2 sm:grid-cols-3 gap-4 text-left">
-                <div>
-                  <span className="block text-2xl font-bold text-slate-900 font-mono tabular-nums">{openProgramCount}</span>
-                  <span className="text-xs text-slate-500">Program terbuka</span>
-                </div>
-                <div>
-                  <span className="block text-2xl font-bold text-slate-900 font-mono tabular-nums">{verifiedPartnerCount}</span>
-                  <span className="text-xs text-slate-500">Mitra terverifikasi</span>
-                </div>
-                <div>
-                  <span className="block text-2xl font-bold text-slate-900 font-mono tabular-nums">{provinceCount}</span>
-                  <span className="text-xs text-slate-500">Provinsi Jangkauan</span>
-                </div>
+              <div className="mt-10 grid gap-3 sm:grid-cols-3">
+                {stats.map((stat) => (
+                  <div key={stat.label} className="rounded-2xl border border-white/12 bg-white/6 px-4 py-4 backdrop-blur-sm">
+                    <div className="font-[family-name:var(--font-display)] text-3xl font-bold text-white">{stat.value}</div>
+                    <div className="mt-1 text-sm font-semibold text-[#e4eff8]">{stat.label}</div>
+                    <div className="text-xs text-[#adc5d8]">{stat.note}</div>
+                  </div>
+                ))}
               </div>
-            </div>
+            </Reveal>
 
-            {/* Right Hero Image */}
-            <div className="lg:col-span-5">
-              <div className="relative rounded-2xl overflow-hidden shadow-xl border border-slate-200 aspect-[4/3] lg:aspect-[16/11] bg-slate-100">
-                <img
-                  src="/images/hero_volunteer_community_1791874040463.jpg"
-                  alt="Relawan PSA bergotong royong dalam inisiatif pembangunan sosial desa"
-                  className="w-full h-full object-cover"
-                  referrerPolicy="no-referrer"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-transparent flex items-end p-5">
-                  <div className="text-white text-xs">
-                    <p className="font-semibold text-sm">Kolaborasi Inklusif &amp; Berdampak</p>
-                    <p className="text-slate-200 text-[11px] mt-0.5">
-                      Setiap program dirancang dengan standar keselamatan, transparansi kuota, dan pendampingan terstruktur.
+            <Reveal className="lg:col-span-5" delay={0.08}>
+              <div className="relative">
+                <div className="absolute -inset-3 rounded-[2rem] border border-white/10" aria-hidden="true" />
+                <div className="relative overflow-hidden rounded-[1.75rem] border border-white/15 bg-white/10 shadow-2xl">
+                  <img
+                    src="/images/hero_volunteer_community_1791874040463.jpg"
+                    alt="Relawan berkolaborasi dalam kegiatan sosial komunitas"
+                    className="h-[320px] w-full object-cover sm:h-[420px]"
+                    loading="eager"
+                  />
+                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#071827]/90 via-[#071827]/35 to-transparent p-5 sm:p-6">
+                    <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] text-[#b8d9f2]">
+                      <ShieldCheck size={14} aria-hidden="true" />
+                      <span>Alur terverifikasi PSA</span>
+                    </div>
+                    <p className="mt-2 max-w-sm text-sm leading-relaxed text-white/92">
+                      Setiap program memiliki penanggung jawab, status publik, dan proses pendaftaran yang dapat dipantau.
                     </p>
                   </div>
                 </div>
               </div>
-            </div>
+            </Reveal>
           </div>
         </div>
       </section>
 
-      {/* Featured Programs Section */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-8 gap-4">
-          <div>
-            <div className="text-xs font-semibold uppercase tracking-wider text-blue-600 mb-1">
-              Kesempatan Terbuka
-            </div>
-            <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
-              Program Kolaborasi Unggulan
-            </h2>
-            <p className="text-sm text-slate-600 mt-1">
-              Temukan kegiatan kerelawanan yang sesuai dengan minat, keahlian, dan jadwal Anda.
-            </p>
+      <section className="public-container pt-16 sm:pt-20">
+        <Reveal className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div className="max-w-2xl">
+            <p className="public-eyebrow">Program unggulan</p>
+            <h2 className="public-title mt-3 text-3xl sm:text-4xl">Kesempatan kontribusi yang sedang terbuka</h2>
+            <p className="public-lead mt-3">Pilih program yang sesuai minat, lokasi, dan waktu Anda. Semua program di bawah ini sudah dipublikasikan oleh mitra terverifikasi.</p>
           </div>
-          <Link
-            href={PUBLIC_ROUTES.programs}
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-blue-600 hover:text-blue-800 transition-colors"
-          >
-            <span>Lihat Semua Program ({programs.length})</span>
-            <ChevronRight size={16} />
+          <Link href={PUBLIC_ROUTES.programs} className="public-btn-secondary !w-full sm:!w-auto">
+            Lihat semua program
+            <ChevronRight size={16} aria-hidden="true" />
           </Link>
-        </div>
+        </Reveal>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {publishedPrograms.map((prog) => (
-            <Link
-              key={prog.id}
-              href={`/program/${encodeURIComponent(prog.id)}`}
-              className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-xs hover:shadow-md transition-shadow flex flex-col group cursor-pointer"
-            >
-              <div className="relative aspect-[16/10] bg-slate-100 overflow-hidden">
-                <img
-                  src={prog.image}
-                  alt={prog.title}
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                  referrerPolicy="no-referrer"
-                />
-                <div className="absolute top-3 left-3 bg-white/95 backdrop-blur-xs text-slate-800 text-xs font-semibold px-2.5 py-1 rounded-md shadow-xs border border-slate-100">
-                  {prog.category}
-                </div>
-                <div className="absolute top-3 right-3 bg-slate-900/80 backdrop-blur-xs text-white text-xs font-medium px-2 py-0.5 rounded">
-                  {prog.format.toUpperCase()}
-                </div>
-              </div>
-
-              <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
-                <div className="space-y-2">
-                  <div className="text-xs text-slate-500 font-medium">
-                    Oleh {prog.partnerName}
-                  </div>
-                  <h3 className="text-base font-bold text-slate-900 group-hover:text-blue-600 transition-colors line-clamp-2">
-                    {prog.title}
-                  </h3>
-                  <p className="text-xs text-slate-600 line-clamp-2 leading-relaxed">
-                    {prog.summary}
-                  </p>
-                </div>
-
-                <div className="pt-3 border-t border-slate-100 space-y-2 text-xs text-slate-500">
-                  <div className="flex items-center gap-2">
-                    <MapPin size={14} className="text-slate-400 shrink-0" />
-                    <span className="truncate">{prog.city || 'Online / Daring'}</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Calendar size={14} className="text-slate-400 shrink-0" />
-                    <span>Mulai: {prog.startDate}</span>
-                  </div>
-                  <div className="flex items-center justify-between text-xs pt-1">
-                    <span className="text-slate-500 font-mono tabular-nums">
-                      Kuota: <strong>{prog.enrolledCount}</strong> / {prog.targetQuota > 0 ? prog.targetQuota : 'Tidak dibatasi'}
-                    </span>
-                    <span className="font-semibold text-blue-600 group-hover:underline flex items-center gap-1">
-                      Detail Program
-                      <ChevronRight size={14} />
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      {/* How It Works - Dual Track: Volunteer & Partner */}
-      <section className="bg-slate-100/70 border-y border-slate-200 py-16">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center max-w-2xl mx-auto mb-12">
-            <div className="text-xs font-semibold uppercase tracking-wider text-blue-600 mb-1">
-              Alur Terstruktur &amp; Transparan
-            </div>
-            <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">
-              Bagaimana Cara Bergabung?
-            </h2>
-            <p className="text-sm text-slate-600 mt-1">
-              Alur terpisah antara pendaftaran relawan dan kemitraan organisasi demi akuntabilitas.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-            {/* Volunteer Track */}
-            <div className="bg-white p-7 rounded-xl border border-slate-200 shadow-xs space-y-6">
-              <div className="flex items-center gap-3 border-b border-slate-100 pb-4">
-                <div className="w-10 h-10 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
-                  <Users size={22} />
-                </div>
-                <div>
-                  <h3 className="text-base font-bold text-slate-900">Alur Relawan (Volunteer)</h3>
-                  <p className="text-xs text-slate-500">4 langkah mudah berkontribusi untuk aksi sosial</p>
-                </div>
-              </div>
-
-              <div className="space-y-4">
-                <div className="flex items-start gap-3">
-                  <span className="w-6 h-6 rounded-full bg-blue-600 text-white font-bold text-xs flex items-center justify-center shrink-0 mt-0.5 font-mono">1</span>
-                  <div>
-                    <h4 className="text-xs font-bold text-slate-900">Kirim Pendaftaran</h4>
-                    <p className="text-xs text-slate-600 mt-0.5">Isi data diri, domisili, dan motivasi untuk ditinjau admin PSA.</p>
-                  </div>
-                </div>
-                <div className="flex items-start gap-3">
-                  <span className="w-6 h-6 rounded-full bg-blue-600 text-white font-bold text-xs flex items-center justify-center shrink-0 mt-0.5 font-mono">2</span>
-                  <div>
-                    <h4 className="text-xs font-bold text-slate-900">Ikuti Seleksi</h4>
-                    <p className="text-xs text-slate-600 mt-0.5">Admin menghubungi pendaftar terpilih atau meminta informasi tambahan.</p>
-                  </div>
-                </div>
-                <div className="flex items-start gap-3">
-                  <span className="w-6 h-6 rounded-full bg-blue-600 text-white font-bold text-xs flex items-center justify-center shrink-0 mt-0.5 font-mono">3</span>
-                  <div>
-                    <h4 className="text-xs font-bold text-slate-900">Terima Follow-up</h4>
-                    <p className="text-xs text-slate-600 mt-0.5">Pantau email atau WhatsApp untuk pembaruan dari admin PSA.</p>
-                  </div>
-                </div>
-                <div className="flex items-start gap-3">
-                  <span className="w-6 h-6 rounded-full bg-blue-600 text-white font-bold text-xs flex items-center justify-center shrink-0 mt-0.5 font-mono">4</span>
-                  <div>
-                    <h4 className="text-xs font-bold text-slate-900">Portal Relawan Sementara Ditutup</h4>
-                    <p className="text-xs text-slate-600 mt-0.5">Pendaftaran dan seleksi tetap dibuka melalui halaman publik.</p>
-                  </div>
-                </div>
-              </div>
-
-              <Link
-                href={PUBLIC_ROUTES.registerVolunteer}
-                className="w-full py-2.5 text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-lg transition-colors text-center"
-              >
-                Mulai Daftar Relawan
-              </Link>
-            </div>
-
-            {/* Partner Track */}
-            <div className="bg-white p-7 rounded-xl border border-slate-200 shadow-xs space-y-6">
-              <div className="flex items-center gap-3 border-b border-slate-100 pb-4">
-                <div className="w-10 h-10 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center">
-                  <Building2 size={22} />
-                </div>
-                <div>
-                  <h3 className="text-base font-bold text-slate-900">Alur Mitra Baru (Partner)</h3>
-                  <p className="text-xs text-slate-500">Mekanisme resmi pengajuan kerja sama organisasi</p>
-                </div>
-              </div>
-
-              <div className="space-y-4">
-                <div className="flex items-start gap-3">
-                  <span className="w-6 h-6 rounded-full bg-emerald-700 text-white font-bold text-xs flex items-center justify-center shrink-0 mt-0.5 font-mono">1</span>
-                  <div>
-                    <h4 className="text-xs font-bold text-slate-900">Ajukan Profil Organisasi</h4>
-                    <p className="text-xs text-slate-600 mt-0.5">Daftarkan nama organisasi, PIC resmi, sektor, dan kontak kerja.</p>
-                  </div>
-                </div>
-                <div className="flex items-start gap-3">
-                  <span className="w-6 h-6 rounded-full bg-emerald-700 text-white font-bold text-xs flex items-center justify-center shrink-0 mt-0.5 font-mono">2</span>
-                  <div>
-                    <h4 className="text-xs font-bold text-slate-900">Unggah Dokumen Pendukung</h4>
-                    <p className="text-xs text-slate-600 mt-0.5">Sertakan berkas PDF, JPG, atau PNG untuk diperiksa admin.</p>
-                  </div>
-                </div>
-                <div className="flex items-start gap-3">
-                  <span className="w-6 h-6 rounded-full bg-emerald-700 text-white font-bold text-xs flex items-center justify-center shrink-0 mt-0.5 font-mono">3</span>
-                  <div>
-                    <h4 className="text-xs font-bold text-slate-900">Review dan Keputusan Admin</h4>
-                    <p className="text-xs text-slate-600 mt-0.5">Admin dapat menyetujui, meminta revisi, atau menolak pengajuan.</p>
-                  </div>
-                </div>
-                <div className="flex items-start gap-3">
-                  <span className="w-6 h-6 rounded-full bg-emerald-700 text-white font-bold text-xs flex items-center justify-center shrink-0 mt-0.5 font-mono">4</span>
-                  <div>
-                    <h4 className="text-xs font-bold text-slate-900">Ajukan Proposal Program Kolaborasi</h4>
-                    <p className="text-xs text-slate-600 mt-0.5">Setelah disetujui, mitra dapat mempublikasikan program dan mengelola relawan.</p>
-                  </div>
-                </div>
-              </div>
-
-              <Link
-                href={PUBLIC_ROUTES.becomePartner}
-                className="w-full py-2.5 text-xs font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 rounded-lg transition-colors text-center"
-              >
-                Pelajari Ketentuan Kemitraan
-              </Link>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Verified Partner Logos & Collaboration Showcase */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="bg-white rounded-2xl border border-slate-200 p-8 lg:p-12">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-            <div className="lg:col-span-5 space-y-4">
-              <div className="text-xs font-semibold uppercase tracking-wider text-blue-600">
-                Ekosistem Terpercaya
-              </div>
-              <h2 className="text-2xl font-bold text-slate-900">
-                Didukung oleh Komunitas, Yayasan, dan Korporasi CSR
-              </h2>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                Kami membangun standar verifikasi ketat sehingga setiap program yang tayang memiliki kejelasan penanggung jawab dan tujuan sosial yang nyata.
-              </p>
-              <Link
-                href={PUBLIC_ROUTES.partners}
-                className="text-xs font-semibold text-blue-600 hover:text-blue-800 flex items-center gap-1.5"
-              >
-                <span>Lihat Seluruh Direktori Mitra</span>
-                <ArrowRight size={14} />
-              </Link>
-            </div>
-
-            <div className="lg:col-span-7 grid grid-cols-2 sm:grid-cols-2 gap-4">
-              {partners.slice(0, 4).map(p => (
-                <div key={p.id} className="p-4 rounded-xl border border-slate-100 bg-slate-50/70 hover:bg-white hover:border-slate-300 transition-colors">
-                  <div className="flex items-center gap-2 mb-2">
-                    <div className="w-7 h-7 rounded-lg bg-[#0B2238] text-white flex items-center justify-center text-xs font-bold">
-                      {p.name.charAt(0)}
+        <div className="mt-8 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+          {publishedPrograms.map((prog, index) => {
+            const style = getCategoryStyle(prog.category);
+            const CategoryIcon = style.Icon;
+            return (
+              <Reveal key={prog.id} delay={index * 0.05}>
+                <Link href={`/program/${encodeURIComponent(prog.id)}`} className="public-card public-card-interactive group flex h-full flex-col overflow-hidden">
+                  <div className="relative aspect-[16/10] overflow-hidden bg-slate-100">
+                    <img src={prog.image} alt={prog.title} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" loading="lazy" />
+                    <div className="absolute left-4 top-4 flex flex-wrap gap-2">
+                      <span className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold ${style.chip}`}>
+                        <CategoryIcon size={13} aria-hidden="true" />
+                        {prog.category}
+                      </span>
                     </div>
-                    <span className="text-xs font-bold text-slate-900 truncate">{p.name}</span>
+                    <ProgramPointsSlot className="absolute right-4 top-4" />
                   </div>
-                  <p className="text-[11px] text-slate-500 line-clamp-2">{p.sector}</p>
-                  <div className="mt-2 text-[10px] text-slate-400 flex items-center gap-1">
-                    <ShieldCheck size={12} className="text-emerald-600" />
-                    <span>Status: {p.status.toUpperCase()}</span>
+                  <div className="flex flex-1 flex-col p-5 sm:p-6">
+                    <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#5c7487]">{prog.partnerName}</p>
+                    <h3 className="mt-2 font-[family-name:var(--font-display)] text-xl font-bold tracking-tight text-[var(--public-navy)] group-hover:text-[var(--public-blue)]">
+                      {prog.title}
+                    </h3>
+                    <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-[#557086]">{prog.summary}</p>
+                    <div className="mt-5 space-y-2 text-sm text-[#4e6578]">
+                      <div className="flex items-center gap-2"><MapPin size={15} className="text-[var(--public-blue)]" aria-hidden="true" /><span className="truncate">{prog.city ? `${prog.city}, ${prog.province}` : 'Daring / fleksibel'}</span></div>
+                      <div className="flex items-center gap-2"><Calendar size={15} className="text-[var(--public-blue)]" aria-hidden="true" /><span>Mulai {prog.startDate}</span></div>
+                      <div className="flex items-center gap-2"><Users size={15} className="text-[var(--public-blue)]" aria-hidden="true" /><span>{prog.enrolledCount} / {prog.targetQuota > 0 ? prog.targetQuota : 'Terbuka'} relawan</span></div>
+                    </div>
+                    <div className="mt-5 flex items-center justify-between border-t border-[#dce8f1] pt-4 text-sm font-semibold text-[var(--public-blue)]">
+                      <span>Lihat detail program</span>
+                      <ArrowRight size={16} aria-hidden="true" className="transition-transform group-hover:translate-x-1" />
+                    </div>
                   </div>
+                </Link>
+              </Reveal>
+            );
+          })}
+        </div>
+      </section>
+
+      <section className="public-container pt-16 sm:pt-20">
+        <Reveal className="max-w-2xl">
+          <p className="public-eyebrow">Cara bergabung</p>
+          <h2 className="public-title mt-3 text-3xl sm:text-4xl">Alur yang jelas untuk relawan dan mitra</h2>
+          <p className="public-lead mt-3">Setiap jalur punya proses sendiri agar review, keputusan, dan tindak lanjut tetap transparan.</p>
+        </Reveal>
+        <div className="mt-8 grid gap-5 lg:grid-cols-2">
+          <Reveal className="public-card p-6 sm:p-7">
+            <div className="flex items-center gap-3">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--public-blue-soft)] text-[var(--public-blue)]"><HeartHandshake size={22} aria-hidden="true" /></div>
+              <div>
+                <h3 className="font-[family-name:var(--font-display)] text-xl font-bold text-[var(--public-navy)]">Jalur Relawan</h3>
+                <p className="text-sm text-[#557086]">Dari eksplorasi program sampai tindak lanjut admin.</p>
+              </div>
+            </div>
+            <ol className="mt-6 space-y-4">
+              {[
+                ['Eksplorasi program', 'Temukan kegiatan yang sesuai minat, domisili, dan jadwal.'],
+                ['Kirim pendaftaran', 'Isi formulir pendaftaran langsung dari halaman program atau daftar relawan.'],
+                ['Proses seleksi', 'Admin PSA meninjau pendaftaran dan dapat menghubungi Anda.'],
+                ['Terima tindak lanjut', 'Pantau pembaruan melalui email/WhatsApp dari tim PSA.'],
+              ].map(([title, desc], i) => (
+                <li key={title} className="flex gap-4">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--public-navy)] font-[family-name:var(--font-display)] text-sm font-bold text-white">{i + 1}</span>
+                  <div>
+                    <p className="font-semibold text-[var(--public-navy)]">{title}</p>
+                    <p className="text-sm leading-relaxed text-[#557086]">{desc}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+            <Link href={PUBLIC_ROUTES.registerVolunteer} className="public-btn-primary mt-7 !w-full sm:!w-auto">Mulai daftar relawan</Link>
+          </Reveal>
+
+          <Reveal className="public-card p-6 sm:p-7" delay={0.06}>
+            <div className="flex items-center gap-3">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700"><Building2 size={22} aria-hidden="true" /></div>
+              <div>
+                <h3 className="font-[family-name:var(--font-display)] text-xl font-bold text-[var(--public-navy)]">Jalur Mitra</h3>
+                <p className="text-sm text-[#557086]">Pengajuan organisasi hingga program terpublikasi.</p>
+              </div>
+            </div>
+            <ol className="mt-6 space-y-4">
+              {[
+                ['Ajukan profil organisasi', 'Kirim data PIC, profil lembaga, dan dokumen pendukung.'],
+                ['Review admin PSA', 'Pengajuan dapat disetujui, diminta revisi, atau ditolak.'],
+                ['Akses portal mitra', 'Akun portal dibuat setelah pengajuan disetujui admin.'],
+                ['Publikasikan program', 'Mitra mengajukan program kolaborasi untuk ditinjau dan dibuka ke relawan.'],
+              ].map(([title, desc], i) => (
+                <li key={title} className="flex gap-4">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-700 font-[family-name:var(--font-display)] text-sm font-bold text-white">{i + 1}</span>
+                  <div>
+                    <p className="font-semibold text-[var(--public-navy)]">{title}</p>
+                    <p className="text-sm leading-relaxed text-[#557086]">{desc}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+            <Link href={PUBLIC_ROUTES.becomePartner} className="public-btn-secondary mt-7 !w-full sm:!w-auto">Pelajari kemitraan</Link>
+          </Reveal>
+        </div>
+      </section>
+
+      <section className="public-container pt-16 sm:pt-20">
+        <div className="grid gap-5 lg:grid-cols-12">
+          <Reveal className="public-card p-6 sm:p-7 lg:col-span-5">
+            <p className="public-eyebrow">Mitra terverifikasi</p>
+            <h2 className="public-title mt-3 text-3xl">Jaringan organisasi yang sudah melalui review</h2>
+            <p className="public-lead mt-3">Mitra yang tampil di direktori publik adalah organisasi dengan status disetujui oleh PSA.</p>
+            <div className="mt-6 space-y-3">
+              {[
+                { Icon: Compass, text: 'Program memiliki tujuan dan cakupan yang jelas.' },
+                { Icon: FileCheck2, text: 'Dokumen dan PIC organisasi ditinjau admin.' },
+                { Icon: Sparkles, text: 'Relawan dapat melihat informasi program secara publik.' },
+              ].map(({ Icon, text }) => (
+                <div key={text} className="flex items-start gap-3 rounded-xl bg-[#f5faff] p-3 text-sm text-[#38566c]">
+                  <Icon size={17} className="mt-0.5 shrink-0 text-[var(--public-blue)]" aria-hidden="true" />
+                  <span>{text}</span>
                 </div>
               ))}
             </div>
-          </div>
-        </div>
-      </section>
+            <Link href={PUBLIC_ROUTES.partners} className="public-btn-secondary mt-7 !w-full sm:!w-auto">Lihat direktori mitra</Link>
+          </Reveal>
 
-      {/* FAQ Section */}
-      <section className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center mb-8">
-          <div className="text-xs font-semibold uppercase tracking-wider text-[#5C80B6] mb-1">
-            Tanya Jawab
-          </div>
-          <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">
-            Pertanyaan yang Sering Diajukan
-          </h2>
-        </div>
-
-        <div className="space-y-3">
-          {faqs.map((faq, idx) => (
-            <div
-              key={idx}
-              className="border border-slate-200 rounded-xl bg-white overflow-hidden"
-            >
-              <button
-                onClick={() => setActiveFaq(activeFaq === idx ? null : idx)}
-                className="w-full px-5 py-4 text-left flex items-center justify-between gap-4 font-semibold text-sm text-slate-900 hover:bg-slate-50 transition-colors"
-              >
-                <span>{faq.q}</span>
-                <ChevronRight
-                  size={16}
-                  className={`text-slate-400 transition-transform ${activeFaq === idx ? 'rotate-90' : ''}`}
-                />
-              </button>
-              {activeFaq === idx && (
-                <div className="px-5 pb-4 text-xs text-slate-600 leading-relaxed border-t border-slate-100 pt-3">
-                  {faq.a}
+          <div className="grid gap-4 sm:grid-cols-2 lg:col-span-7">
+            {partners.filter((p) => p.status === 'approved').slice(0, 4).map((partner, index) => (
+              <Reveal key={partner.id} delay={index * 0.04} className="public-card public-card-interactive p-5">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--public-navy)] font-[family-name:var(--font-display)] text-lg font-bold text-white">
+                    {partner.name.charAt(0)}
+                  </div>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700">
+                    <ShieldCheck size={12} aria-hidden="true" /> Terverifikasi
+                  </span>
                 </div>
-              )}
-            </div>
-          ))}
+                <h3 className="mt-4 font-[family-name:var(--font-display)] text-lg font-bold tracking-tight text-[var(--public-navy)]">{partner.name}</h3>
+                <p className="mt-1 text-sm text-[#557086]">{partner.sector}</p>
+                <p className="mt-3 text-sm text-[#60798d]">{partner.city}, {partner.province}</p>
+              </Reveal>
+            ))}
+          </div>
         </div>
       </section>
 
-      {/* Bottom CTA Banner */}
-      <section className="public-cta-section max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="public-cta rounded-[20px] p-8 text-center text-white space-y-5 border border-[#5C80B6]/30 shadow-xl sm:p-12">
-          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight max-w-xl mx-auto text-balance">
-            Siap Berkontribusi Nyata untuk Perubahan Sosial Positif?
-          </h2>
-          <p className="public-cta-description text-sm sm:text-base max-w-lg mx-auto leading-relaxed">
-            Daftarkan diri sebagai relawan atau ajukan kerja sama organisasi Anda melalui formulir PSA.
-          </p>
-          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-            <Link
-              href={PUBLIC_ROUTES.registerVolunteer}
-              className="px-6 py-2.5 text-xs font-semibold text-slate-900 bg-white hover:bg-slate-100 rounded-xl shadow-sm transition-colors"
-            >
-              Daftar Sebagai Relawan
-            </Link>
-            <Link
-              href={PUBLIC_ROUTES.becomePartner}
-              className="px-6 py-2.5 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-500 rounded-lg transition-colors"
-            >
-              Pelajari Pengajuan Mitra
-            </Link>
-          </div>
+      <section className="public-container pt-16 sm:pt-20">
+        <Reveal className="max-w-2xl">
+          <p className="public-eyebrow">Pertanyaan umum</p>
+          <h2 className="public-title mt-3 text-3xl sm:text-4xl">Hal yang sering ditanyakan sebelum bergabung</h2>
+        </Reveal>
+        <div className="mt-8 grid gap-3">
+          {faqs.map((faq, idx) => {
+            const open = activeFaq === idx;
+            return (
+              <Reveal key={faq.q} delay={idx * 0.03}>
+                <div className="public-card overflow-hidden">
+                  <button
+                    type="button"
+                    onClick={() => setActiveFaq(open ? null : idx)}
+                    className="flex w-full items-center justify-between gap-4 px-5 py-5 text-left sm:px-6"
+                    aria-expanded={open}
+                  >
+                    <span className="font-[family-name:var(--font-display)] text-base font-semibold text-[var(--public-navy)]">{faq.q}</span>
+                    <ChevronRight size={18} className={`shrink-0 text-[var(--public-blue)] transition-transform ${open ? 'rotate-90' : ''}`} aria-hidden="true" />
+                  </button>
+                  {open && <div className="border-t border-[#dce8f1] px-5 py-4 text-sm leading-relaxed text-[#557086] sm:px-6">{faq.a}</div>}
+                </div>
+              </Reveal>
+            );
+          })}
         </div>
+      </section>
+
+      <section className="public-container pt-16 sm:pt-20">
+        <Reveal className="public-surface-dark relative overflow-hidden rounded-[2rem] px-6 py-10 sm:px-10 sm:py-12">
+          <div className="public-grid-pattern absolute inset-0 opacity-20" aria-hidden="true" />
+          <div className="relative flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+            <div className="max-w-2xl">
+              <p className="public-eyebrow !text-[#9ec8eb] before:bg-[#9ec8eb]">Mulai sekarang</p>
+              <h2 className="mt-3 font-[family-name:var(--font-display)] text-3xl font-bold tracking-tight text-white sm:text-4xl">
+                Siap berkontribusi atau membawa program organisasi Anda?
+              </h2>
+              <p className="mt-3 max-w-xl text-base leading-relaxed text-[#d5e4f0]">
+                Pilih jalur yang sesuai. Relawan bisa mendaftar ke program, organisasi bisa mengajukan kemitraan untuk ditinjau PSA.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-3">
+              <Link href={PUBLIC_ROUTES.registerVolunteer} className="public-btn-primary !bg-white !text-[var(--public-navy)] !shadow-none hover:!bg-[#eef6ff]">Daftar Relawan</Link>
+              <Link href={PUBLIC_ROUTES.registerPartner} className="public-btn-ghost">Ajukan Kemitraan</Link>
+            </div>
+          </div>
+        </Reveal>
       </section>
     </div>
   );
