@@ -10,3 +10,5 @@ export { Stepper } from './Stepper';
 export { Accordion, AccordionItem } from './Accordion';
 export { SectionHeader } from './SectionHeader';
 export { CountUp } from './CountUp';
+export { TextField } from './TextField';
+export { PasswordField } from './PasswordField';

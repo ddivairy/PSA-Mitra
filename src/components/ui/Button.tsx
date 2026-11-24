@@ -51,8 +51,8 @@ export const Button = React.forwardRef<HTMLButtonElement | HTMLAnchorElement, Bu
   const cls = buttonClasses({ variant, size, loading, disabled, className });
   const content = (
     <>
-      {loading ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-current/30 border-t-current" aria-hidden="true" /> : iconLeft}
-      <span>{children}</span>
+      {loading ? <span className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-current/30 border-t-current motion-reduce:animate-none" aria-hidden="true" /> : iconLeft}
+      <span className="inline-flex min-w-0 items-center gap-2">{children}</span>
       {!loading ? iconRight : null}
     </>
   );

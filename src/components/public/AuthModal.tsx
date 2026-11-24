@@ -1,11 +1,22 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { ArrowRight, Eye, EyeOff, Lock, Mail, ShieldAlert } from 'lucide-react';
+import { Mail, ShieldAlert } from 'lucide-react';
 import { Modal } from '../common/Modal';
 import { useApp } from '../../context/AppContext';
 import { createClientSupabaseClient } from '../../../lib/supabase/client';
 import type { PartnerOrganization, User } from '../../types';
+import { Button } from '../ui/Button';
+import { TextField } from '../ui/TextField';
+import { PasswordField } from '../ui/PasswordField';
+
+type ProfilePayload = {
+  role: 'admin' | 'partner' | 'volunteer';
+  profile: { id: string; name: string; email: string; phone?: string; verified?: boolean; orgId?: string };
+  organization?: { id: string; user_id: string; name: string; type: PartnerOrganization['type']; sector: string; description?: string; website?: string; address?: string; province: string; city: string; pic_name: string; pic_role: string; pic_phone: string; pic_email: string; collaboration_reason?: string; collaboration_focus?: string[]; collaboration_objective?: string; target_impact?: string; offered_contribution?: string; collaboration_period?: string; status: PartnerOrganization['status']; review_notes?: string; created_at: string };
+  mustChangePassword?: boolean;
+  error?: string;
+};
 
 export type AuthMode = 'login' | 'recovery_password' | 'force_password';
 
@@ -19,12 +30,13 @@ interface AuthModalProps {
 export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, initialMode = 'login', onSuccess }) => {
   const { setAuthenticatedUser } = useApp();
   const [mode, setMode] = useState<AuthMode>(initialMode);
-  const [showPassword, setShowPassword] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
   const [loginEmail, setLoginEmail] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isRequestingReset, setIsRequestingReset] = useState(false);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -33,9 +45,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, initialMo
     setSuccessMsg('');
   }, [isOpen, initialMode]);
 
-  const activateProfile = (profile: Record<string, any>) => {
+  const activateProfile = (profile: ProfilePayload) => {
     const raw = profile.profile;
-    const role = profile.role as 'admin' | 'partner' | 'volunteer';
+    const role = profile.role;
     const user: User = { id: raw.id, name: raw.name, email: raw.email, phone: raw.phone || '', role, verified: Boolean(raw.verified), orgId: raw.orgId };
     const org = profile.organization;
     const organization: PartnerOrganization | undefined = org ? {
@@ -56,58 +68,78 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, initialMo
   const handleLoginSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     setErrorMsg('');
-    if (!loginEmail.trim() || !loginPassword) { setErrorMsg('Masukkan email dan kata sandi akun Supabase Anda.'); return; }
+    setSuccessMsg('');
+    if (!loginEmail.trim() || !loginPassword) { setErrorMsg('Masukkan email/username dan kata sandi terlebih dahulu.'); return; }
     const supabase = createClientSupabaseClient();
     if (!supabase) { setErrorMsg('Supabase belum dikonfigurasi. Login tidak tersedia.'); return; }
-    const { data, error } = await supabase.auth.signInWithPassword({ email: loginEmail.trim(), password: loginPassword });
-    if (error || !data.user) { setErrorMsg('Email atau kata sandi tidak valid.'); return; }
-    const response = await fetch('/api/auth/profile', { cache: 'no-store' });
-    const profile = await response.json();
-    if (!response.ok || !['admin', 'partner', 'volunteer'].includes(profile.role)) {
-      await supabase.auth.signOut();
-      setErrorMsg(profile.error || 'Profil PSA akun ini belum tersedia.');
-      return;
+    setIsSubmitting(true);
+    try {
+      const { data, error } = await supabase.auth.signInWithPassword({ email: loginEmail.trim(), password: loginPassword });
+      if (error || !data.user) { setErrorMsg('Email/username atau kata sandi salah.'); return; }
+      const response = await fetch('/api/auth/profile', { cache: 'no-store' });
+      const profile = (await response.json()) as ProfilePayload;
+      if (!response.ok || !['admin', 'partner', 'volunteer'].includes(profile.role)) {
+        await supabase.auth.signOut();
+        setErrorMsg(profile.error || 'Profil PSA akun ini belum tersedia.');
+        return;
+      }
+      if (profile.role === 'volunteer' && process.env.NEXT_PUBLIC_PORTAL_VOLUNTEER_ENABLED !== 'true') {
+        await supabase.auth.signOut();
+        setErrorMsg('Portal Relawan sedang dinonaktifkan sementara.');
+        return;
+      }
+      if (profile.mustChangePassword) { setMode('force_password'); return; }
+      activateProfile(profile);
+    } finally {
+      setIsSubmitting(false);
     }
-    if (profile.role === 'volunteer' && process.env.NEXT_PUBLIC_PORTAL_VOLUNTEER_ENABLED !== 'true') {
-      await supabase.auth.signOut();
-      setErrorMsg('Portal Relawan sedang dinonaktifkan sementara.');
-      return;
-    }
-    if (profile.mustChangePassword) { setMode('force_password'); return; }
-    activateProfile(profile);
   };
 
   const finishPasswordChange = async (event: React.FormEvent) => {
     event.preventDefault();
     setErrorMsg('');
+    setSuccessMsg('');
     if (newPassword.length < 8) { setErrorMsg('Kata sandi baru minimal 8 karakter.'); return; }
     const supabase = createClientSupabaseClient();
     if (!supabase) { setErrorMsg('Supabase belum dikonfigurasi.'); return; }
-    if (mode === 'force_password') {
-      const response = await fetch('/api/auth/change-password-complete', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ oldPassword: loginPassword, newPassword }),
-      });
-      const result = await response.json();
-      if (!response.ok) { setErrorMsg(result.error || 'Gagal menyimpan perubahan sandi.'); return; }
-      await supabase.auth.signInWithPassword({ email: loginEmail.trim(), password: newPassword });
-    } else {
-      const result = await supabase.auth.updateUser({ password: newPassword });
-      if (result.error) { setErrorMsg(result.error.message); return; }
+    setIsSubmitting(true);
+    try {
+      if (mode === 'force_password') {
+        const response = await fetch('/api/auth/change-password-complete', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ oldPassword: loginPassword, newPassword }),
+        });
+        const result = await response.json();
+        if (!response.ok) { setErrorMsg(result.error || 'Gagal menyimpan perubahan sandi.'); return; }
+        await supabase.auth.signInWithPassword({ email: loginEmail.trim(), password: newPassword });
+      } else {
+        const result = await supabase.auth.updateUser({ password: newPassword });
+        if (result.error) { setErrorMsg(result.error.message); return; }
+      }
+      const response = await fetch('/api/auth/profile', { cache: 'no-store' });
+      const profile = (await response.json()) as ProfilePayload;
+      if (!response.ok) { setErrorMsg(profile.error || 'Profil akun tidak dapat dimuat.'); return; }
+      activateProfile(profile);
+    } finally {
+      setIsSubmitting(false);
     }
-    const response = await fetch('/api/auth/profile', { cache: 'no-store' });
-    const profile = await response.json();
-    if (!response.ok) { setErrorMsg(profile.error || 'Profil akun tidak dapat dimuat.'); return; }
-    activateProfile(profile);
   };
 
   const requestPasswordReset = async () => {
+    setErrorMsg('');
+    setSuccessMsg('');
     const supabase = createClientSupabaseClient();
     if (!supabase || !loginEmail.trim()) { setErrorMsg('Masukkan email akun untuk menerima tautan reset.'); return; }
-    const { error } = await supabase.auth.resetPasswordForEmail(loginEmail.trim(), {
-      redirectTo: `${window.location.origin}/auth/callback?next=/?auth=recovery`,
-    });
-    setSuccessMsg(error ? error.message : `Jika email terdaftar, tautan reset akan dikirim ke ${loginEmail.trim()}.`);
+    setIsRequestingReset(true);
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(loginEmail.trim(), {
+        redirectTo: `${window.location.origin}/auth/callback?next=/?auth=recovery`,
+      });
+      if (error) { setErrorMsg(error.message); return; }
+      setSuccessMsg(`Jika email terdaftar, tautan reset akan dikirim ke ${loginEmail.trim()}.`);
+    } finally {
+      setIsRequestingReset(false);
+    }
   };
 
   const title = mode === 'force_password' ? 'Ganti Kata Sandi Awal' : mode === 'recovery_password' ? 'Atur Ulang Kata Sandi' : 'Masuk ke Platform PSA';
@@ -115,103 +147,81 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, initialMo
 
   return (
     <Modal isOpen={isOpen} onClose={() => { if (mode !== 'force_password') onClose(); }} title={title} subtitle={subtitle} maxWidth="md">
-      {errorMsg && (
-        <div role="alert" className="mb-4 flex items-start gap-3 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">
-          <ShieldAlert size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
-          <span>{errorMsg}</span>
-        </div>
-      )}
-      {successMsg && <p role="status" className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">{successMsg}</p>}
+      <div aria-live="polite" className="space-y-4">
+        {errorMsg && (
+          <div role="alert" className="flex items-start gap-3 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">
+            <ShieldAlert size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
+            <span>{errorMsg}</span>
+          </div>
+        )}
+        {successMsg && <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">{successMsg}</p>}
+      </div>
 
       {mode === 'login' && (
-        <form onSubmit={handleLoginSubmit} className="space-y-4">
-          <label className="block text-sm font-semibold text-[var(--public-navy)]">
-            Alamat Email
-            <span className="relative mt-2 block">
-              <Mail size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#6b8294]" aria-hidden="true" />
-              <input
-                type="email"
-                autoComplete="username"
-                value={loginEmail}
-                onChange={(e) => setLoginEmail(e.target.value)}
-                placeholder="nama@email.com"
-                required
-                className="public-input !pl-11"
-              />
-            </span>
-          </label>
+        <form onSubmit={handleLoginSubmit} className="mt-4 space-y-4" noValidate>
+          <TextField
+            label="Alamat Email"
+            type="email"
+            autoComplete="username"
+            value={loginEmail}
+            onChange={(e) => setLoginEmail(e.target.value)}
+            placeholder="nama@email.com"
+            required
+            iconLeft={<Mail size={18} />}
+          />
 
-          <label className="block text-sm font-semibold text-[var(--public-navy)]">
-            Kata Sandi
-            <span className="relative mt-2 block">
-              <Lock size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#6b8294]" aria-hidden="true" />
-              <input
-                type={showPassword ? 'text' : 'password'}
-                autoComplete="current-password"
-                value={loginPassword}
-                onChange={(e) => setLoginPassword(e.target.value)}
-                required
-                className="public-input !pl-11 !pr-28"
-              />
+          <PasswordField
+            label="Kata Sandi"
+            autoComplete="current-password"
+            value={loginPassword}
+            onChange={(e) => setLoginPassword(e.target.value)}
+            required
+            labelExtra={(
               <button
                 type="button"
                 onClick={requestPasswordReset}
-                className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg px-2 py-2 text-xs font-semibold text-[var(--public-blue)] hover:bg-blue-50"
+                disabled={isRequestingReset || isSubmitting}
+                className="inline-flex min-h-11 items-center rounded-lg px-2 text-xs font-semibold text-[var(--public-blue,#3479c5)] transition-colors hover:bg-blue-50 hover:text-[var(--public-blue-strong,#2868ad)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--public-focus,#3479c5)] disabled:opacity-55"
               >
-                Lupa sandi?
+                {isRequestingReset ? 'Mengirim...' : 'Lupa sandi?'}
               </button>
-            </span>
-          </label>
+            )}
+          />
 
-          <button
-            type="button"
-            onClick={() => setShowPassword((value) => !value)}
-            className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-[#557086] hover:text-[var(--public-navy)]"
-          >
-            {showPassword ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
-            <span>{showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}</span>
-          </button>
-
-          <button type="submit" className="public-btn-primary !w-full !rounded-xl">
-            <span>Masuk</span>
-            <ArrowRight size={16} aria-hidden="true" />
-          </button>
+          <Button type="submit" className="!w-full !rounded-xl !border-emerald-700 !bg-emerald-700 !text-white !shadow-[0_8px_24px_rgba(4,120,87,0.28)] hover:!bg-emerald-800 focus-visible:!outline-emerald-700" loading={isSubmitting}>
+            {isSubmitting ? 'Memproses...' : 'Masuk'}
+          </Button>
         </form>
       )}
 
       {(mode === 'force_password' || mode === 'recovery_password') && (
-        <form onSubmit={finishPasswordChange} className="space-y-4">
+        <form onSubmit={finishPasswordChange} className="mt-4 space-y-4" noValidate={false}>
           <p className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
             {mode === 'force_password'
               ? 'Demi keamanan, ganti kata sandi sementara sebelum menggunakan portal mitra.'
               : 'Masukkan kata sandi baru untuk menyelesaikan reset akun.'}
           </p>
           {mode === 'force_password' && (
-            <label className="block text-sm font-semibold text-[var(--public-navy)]">
-              Kata sandi saat ini
-              <input
-                type="password"
-                autoComplete="current-password"
-                required
-                value={loginPassword}
-                onChange={(e) => setLoginPassword(e.target.value)}
-                className="public-input mt-2"
-              />
-            </label>
-          )}
-          <label className="block text-sm font-semibold text-[var(--public-navy)]">
-            Kata sandi baru
-            <input
-              type="password"
-              autoComplete="new-password"
-              minLength={8}
+            <PasswordField
+              label="Kata sandi saat ini"
+              autoComplete="current-password"
               required
-              value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-              className="public-input mt-2"
+              value={loginPassword}
+              onChange={(e) => setLoginPassword(e.target.value)}
             />
-          </label>
-          <button type="submit" className="public-btn-primary !w-full !rounded-xl">Simpan dan lanjutkan</button>
+          )}
+          <PasswordField
+            label="Kata sandi baru"
+            autoComplete="new-password"
+            minLength={8}
+            required
+            value={newPassword}
+            onChange={(e) => setNewPassword(e.target.value)}
+            hint="Minimal 8 karakter."
+          />
+          <Button type="submit" className="!w-full !rounded-xl" loading={isSubmitting}>
+            {isSubmitting ? 'Menyimpan...' : 'Simpan dan lanjutkan'}
+          </Button>
         </form>
       )}
     </Modal>

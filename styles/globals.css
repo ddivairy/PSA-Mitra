@@ -882,69 +882,82 @@
 
 .public-site .public-btn-primary,
 .public-site .public-btn-secondary,
-.public-site .public-btn-ghost {
+.public-site .public-btn-ghost,
+.public-btn-primary,
+.public-btn-secondary,
+.public-btn-ghost {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
   min-height: 44px;
   padding: 0.75rem 1.25rem;
-  border-radius: var(--public-radius-md);
+  border-radius: var(--public-radius-md, 0.875rem);
   font-size: 0.875rem;
   font-weight: 700;
   line-height: 1;
   text-decoration: none;
-  transition: background-color var(--public-duration-fast) ease, color var(--public-duration-fast) ease, border-color var(--public-duration-fast) ease, transform var(--public-duration-fast) ease, box-shadow var(--public-duration-fast) ease;
+  transition: background-color var(--public-duration-fast, 160ms) ease, color var(--public-duration-fast, 160ms) ease, border-color var(--public-duration-fast, 160ms) ease, transform var(--public-duration-fast, 160ms) ease, box-shadow var(--public-duration-fast, 160ms) ease;
 }
 
-.public-site .public-btn-primary {
-  background: var(--public-blue);
+.public-site .public-btn-primary,
+.public-btn-primary {
+  background: var(--public-blue, #3479c5);
   color: #fff;
   box-shadow: 0 8px 24px rgba(52, 121, 197, 0.28);
 }
 
-.public-site .public-btn-primary:hover {
-  background: var(--public-blue-strong);
+.public-site .public-btn-primary:hover,
+.public-btn-primary:hover {
+  background: var(--public-blue-strong, #2868ad);
   transform: translateY(-1px);
 }
 
-.public-site .public-btn-secondary {
+.public-site .public-btn-secondary,
+.public-btn-secondary {
   background: #fff;
-  color: var(--public-navy);
-  border: 1px solid var(--public-line-strong);
+  color: var(--public-navy, #0b2238);
+  border: 1px solid var(--public-line-strong, #c8dced);
 }
 
-.public-site .public-btn-secondary:hover {
-  background: var(--public-surface-alt);
+.public-site .public-btn-secondary:hover,
+.public-btn-secondary:hover {
+  background: var(--public-surface-alt, #f7fbff);
   border-color: #9ec0de;
 }
 
-.public-site .public-btn-ghost {
+.public-site .public-btn-ghost,
+.public-btn-ghost {
   color: #fff;
   background: rgba(255, 255, 255, 0.08);
   border: 1px solid rgba(255, 255, 255, 0.2);
 }
 
-.public-site .public-btn-ghost:hover {
+.public-site .public-btn-ghost:hover,
+.public-btn-ghost:hover {
   background: rgba(255, 255, 255, 0.14);
 }
-
 .public-site .public-input,
 .public-site .public-select,
-.public-site .public-textarea {
+.public-site .public-textarea,
+.public-input,
+.public-select,
+.public-textarea {
   width: 100%;
   min-height: 44px;
   border: 1px solid #cbddea;
-  border-radius: var(--public-radius-md);
+  border-radius: var(--public-radius-md, 0.875rem);
   background: #fff;
-  color: var(--public-ink);
+  color: var(--public-ink, #13283c);
   padding: 0.7rem 0.95rem;
   font-size: 0.875rem;
   line-height: 1.4;
-  transition: border-color var(--public-duration-fast) ease, box-shadow var(--public-duration-fast) ease, background-color var(--public-duration-fast) ease;
+  transition: border-color var(--public-duration-fast, 160ms) ease, box-shadow var(--public-duration-fast, 160ms) ease, 
+background-color var(--public-duration-fast, 160ms) ease;
 }
 
-.public-site .public-textarea {
+.public-site .public-textarea,
+.public-textarea {
   min-height: 120px;
   border-radius: 1rem;
   resize: vertical;
@@ -952,15 +965,32 @@
 
 .public-site .public-input:focus,
 .public-site .public-select:focus,
-.public-site .public-textarea:focus {
-  border-color: var(--public-blue);
+.public-site .public-textarea:focus,
+.public-input:focus,
+.public-select:focus,
+.public-textarea:focus {
+  border-color: var(--public-blue, #3479c5);
   outline: 3px solid rgba(52, 121, 197, 0.16);
   outline-offset: 1px;
 }
 
 .public-site .public-input::placeholder,
-.public-site .public-textarea::placeholder {
+.public-site .public-textarea::placeholder,
+.public-input::placeholder,
+.public-textarea::placeholder {
   color: #70889b;
+}
+
+.public-site .public-input:-webkit-autofill,
+.public-site .public-input:-webkit-autofill:hover,
+.public-site .public-input:-webkit-autofill:focus,
+.public-input:-webkit-autofill,
+.public-input:-webkit-autofill:hover,
+.public-input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--public-ink, #13283c);
+  -webkit-box-shadow: 0 0 0 1000px #fff inset;
+  box-shadow: 0 0 0 1000px #fff inset;
+  transition: background-color 9999s ease-out 0s;
 }
 
 .public-site a:focus-visible,
