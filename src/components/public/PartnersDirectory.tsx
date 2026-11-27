@@ -1,35 +1,70 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Search, ShieldCheck, Globe, MapPin, Briefcase, Building2, ExternalLink } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { Reveal } from './ui/Reveal';
+import { Skeleton } from '@/src/components/ui/Skeleton';
+import { EmptyState } from '@/src/components/ui/EmptyState';
+import { ErrorState } from '@/src/components/ui/ErrorState';
+import { Badge } from '@/src/components/ui/Badge';
+import { Card } from '@/src/components/ui/Card';
+import { Button } from '@/src/components/ui/Button';
+
+const typePalette: Record<string, string> = {
+  corporate: 'from-sky-700 to-blue-500',
+  foundation: 'from-emerald-700 to-teal-500',
+  community: 'from-amber-600 to-orange-400',
+  university: 'from-violet-700 to-indigo-500',
+  school: 'from-cyan-700 to-sky-500',
+};
+
+function getOrgTypeLabel(t: string) {
+  switch (t) {
+    case 'corporate': return 'Perusahaan / CSR';
+    case 'foundation': return 'Yayasan Nirlaba';
+    case 'community': return 'Komunitas Sosial';
+    case 'university': return 'Universitas / Kampus';
+    case 'school': return 'Sekolah / Pendidikan';
+    default: return 'Institusi / Lembaga';
+  }
+}
+
+function PartnersSkeleton() {
+  return (
+    <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3" aria-hidden="true">
+      {Array.from({ length: 6 }).map((_, i) => (
+        <div key={i} className="rounded-[var(--public-radius-xl)] border border-[var(--public-line)] bg-white p-6">
+          <div className="flex gap-3"><Skeleton className="h-12 w-12" rounded="lg" /><div className="flex-1 space-y-2"><Skeleton className="h-5 w-3/4" /><Skeleton className="h-4 w-1/2" /></div></div>
+          <Skeleton className="mt-4 h-4 w-2/3" />
+          <Skeleton className="mt-3 h-12 w-full" />
+          <Skeleton className="mt-4 h-4 w-1/2" />
+        </div>
+      ))}
+    </div>
+  );
+}
 
 export const PartnersDirectory: React.FC = () => {
-  const { partners, programs } = useApp();
+  const { partners, programs, publicDirectoryLoading, publicDirectoryError, refreshPublicDirectory } = useApp();
   const [searchQuery, setSearchQuery] = useState('');
+  const [debouncedQuery, setDebouncedQuery] = useState('');
   const [selectedType, setSelectedType] = useState('all');
+
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedQuery(searchQuery), 250);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
 
   const filteredPartners = useMemo(() => {
     return partners.filter((p) => {
       if (p.status !== 'approved') return false;
-      const q = searchQuery.toLowerCase().trim();
+      const q = debouncedQuery.toLowerCase().trim();
       const matchSearch = !q || p.name.toLowerCase().includes(q) || p.sector.toLowerCase().includes(q) || p.city.toLowerCase().includes(q);
       const matchType = selectedType === 'all' || p.type === selectedType;
       return matchSearch && matchType;
     });
-  }, [partners, searchQuery, selectedType]);
-
-  const getOrgTypeLabel = (t: string) => {
-    switch (t) {
-      case 'corporate': return 'Perusahaan / CSR';
-      case 'foundation': return 'Yayasan Nirlaba';
-      case 'community': return 'Komunitas Sosial';
-      case 'university': return 'Universitas / Kampus';
-      case 'school': return 'Sekolah / Pendidikan';
-      default: return 'Institusi / Lembaga';
-    }
-  };
+  }, [partners, debouncedQuery, selectedType]);
 
   return (
     <div className="pb-16 sm:pb-20">
@@ -66,61 +101,71 @@ export const PartnersDirectory: React.FC = () => {
               </select>
             </label>
           </div>
+          <p className="mt-3 text-xs text-[var(--public-muted)]" aria-live="polite">Menampilkan <strong className="text-[var(--public-navy)]">{filteredPartners.length}</strong> mitra terverifikasi</p>
         </Reveal>
       </section>
 
       <section className="public-container pt-8">
-        {filteredPartners.length === 0 ? (
-          <Reveal className="public-card px-6 py-14 text-center">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#eef5fc] text-[var(--public-blue)]"><Building2 size={26} aria-hidden="true" /></div>
-            <h2 className="mt-5 font-[family-name:var(--font-display)] text-2xl font-bold text-[var(--public-navy)]">Belum ada mitra yang sesuai</h2>
-            <p className="mt-2 text-sm text-[#557086]">Coba ubah kata kunci atau filter bentuk organisasi.</p>
-          </Reveal>
+        {publicDirectoryError ? (
+          <ErrorState title="Direktori mitra gagal dimuat" description={publicDirectoryError} onRetry={() => void refreshPublicDirectory()} />
+        ) : publicDirectoryLoading ? (
+          <PartnersSkeleton />
+        ) : filteredPartners.length === 0 ? (
+          <EmptyState
+            icon={<Building2 size={26} aria-hidden="true" />}
+            title="Belum ada mitra yang sesuai"
+            description="Coba ubah kata kunci atau filter bentuk organisasi untuk menemukan mitra lain."
+            action={<Button variant="secondary" onClick={() => { setSearchQuery(''); setSelectedType('all'); }}>Reset pencarian</Button>}
+          />
         ) : (
           <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
             {filteredPartners.map((part, idx) => {
               const partnerPrograms = programs.filter((p) => p.partnerId === part.id && p.publishedStatus === 'published');
+              const palette = typePalette[part.type] || 'from-slate-700 to-slate-500';
               return (
-                <Reveal key={part.id} delay={Math.min(idx * 0.03, 0.18)} className="public-card public-card-interactive flex h-full flex-col p-6">
-                  <div className="flex items-start gap-3">
-                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[linear-gradient(150deg,var(--public-navy)_0%,var(--public-blue)_100%)] font-[family-name:var(--font-display)] text-lg font-bold text-white shadow-sm" aria-hidden="true">
-                      {part.name.charAt(0)}
+                <Reveal key={part.id} delay={Math.min(idx * 0.03, 0.18)}>
+                  <Card interactive padding="md" className="flex h-full flex-col">
+                    <div className="flex items-start gap-3">
+                      <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br ${palette} font-[family-name:var(--font-display)] text-lg font-bold text-white shadow-sm`} aria-hidden="true">
+                        {part.name.charAt(0).toUpperCase()}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <h3 className="line-clamp-2 break-words font-[family-name:var(--font-display)] text-lg font-bold tracking-tight text-[var(--public-navy)]">{part.name}</h3>
+                        <p className="mt-0.5 text-sm font-medium text-[var(--public-blue)]">{getOrgTypeLabel(part.type)}</p>
+                        <div className="mt-2"><Badge tone="success"><ShieldCheck size={12} className="shrink-0" aria-hidden="true" /> Terverifikasi</Badge></div>
+                      </div>
                     </div>
-                    <div className="min-w-0 flex-1">
-                      <h3 className="line-clamp-2 break-words font-[family-name:var(--font-display)] text-lg font-bold tracking-tight text-[var(--public-navy)]">{part.name}</h3>
-                      <p className="mt-0.5 text-sm font-medium text-[var(--public-blue)]">{getOrgTypeLabel(part.type)}</p>
-                      <span className="mt-2 inline-flex max-w-full items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700">
-                        <ShieldCheck size={12} className="shrink-0" aria-hidden="true" /> <span className="truncate">Terverifikasi</span>
+
+                    <div className="mt-4 flex items-center gap-2 text-sm text-[var(--public-muted)]">
+                      <Briefcase size={14} className="shrink-0 text-[#6b8294]" aria-hidden="true" />
+                      <span className="min-w-0 break-words font-medium text-[var(--public-navy-soft)]">{part.sector || 'Bidang belum dicantumkan'}</span>
+                    </div>
+                    <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-[var(--public-muted)]">{part.description || 'Profil singkat mitra belum tersedia.'}</p>
+
+                    <div className="mt-5 space-y-2 border-t border-[var(--public-line)] pt-4 text-sm text-[var(--public-muted)]">
+                      <div className="flex items-center gap-2">
+                        <MapPin size={14} className="shrink-0 text-[#6b8294]" aria-hidden="true" />
+                        <span className="min-w-0 break-words">{[part.city, part.province].filter(Boolean).join(', ') || 'Lokasi belum dicantumkan'}</span>
+                      </div>
+                      {part.website && (
+                        <div className="flex min-w-0 items-center gap-2">
+                          <Globe size={14} className="shrink-0 text-[#6b8294]" aria-hidden="true" />
+                          <a href={part.website} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 min-w-0 items-center gap-1 font-medium text-[var(--public-blue)] hover:underline">
+                            <span className="truncate">{part.website.replace(/^https?:\/\//, '')}</span>
+                            <ExternalLink size={12} className="shrink-0" aria-hidden="true" />
+                            <span className="sr-only">(buka di tab baru)</span>
+                          </a>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="mt-auto pt-4 text-sm">
+                      <span className="inline-flex items-center gap-2 rounded-full bg-[var(--public-surface-alt)] px-3 py-1.5 text-[var(--public-muted)]">
+                        <Building2 size={14} aria-hidden="true" className="text-[var(--public-blue)]" />
+                        Program aktif: <strong className="font-[family-name:var(--font-display)] text-[var(--public-navy)]">{partnerPrograms.length}</strong>
                       </span>
                     </div>
-                  </div>
-
-                  <div className="mt-4 flex items-center gap-2 text-sm text-[#557086]">
-                    <Briefcase size={14} className="shrink-0 text-[#6b8294]" aria-hidden="true" />
-                    <span className="min-w-0 break-words font-medium text-[#35546a]">{part.sector}</span>
-                  </div>
-                  <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-[#557086]">{part.description}</p>
-
-                  <div className="mt-5 space-y-2 border-t border-[#dce8f1] pt-4 text-sm text-[#557086]">
-                    <div className="flex items-center gap-2">
-                      <MapPin size={14} className="shrink-0 text-[#6b8294]" aria-hidden="true" />
-                      <span className="min-w-0 break-words">{part.city}, {part.province}</span>
-                    </div>
-                    {part.website && (
-                      <div className="flex min-w-0 items-center gap-2">
-                        <Globe size={14} className="shrink-0 text-[#6b8294]" aria-hidden="true" />
-                        <a href={part.website} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 min-w-0 items-center gap-1 font-medium text-[var(--public-blue)] hover:underline">
-                          <span className="truncate">{part.website.replace(/^https?:\/\//, '')}</span>
-                          <ExternalLink size={12} className="shrink-0" aria-hidden="true" />
-                          <span className="sr-only">(buka di tab baru)</span>
-                        </a>
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="mt-auto pt-4 text-sm">
-                    <span className="text-[#557086]">Program aktif: <strong className="font-[family-name:var(--font-display)] text-[var(--public-navy)]">{partnerPrograms.length}</strong></span>
-                  </div>
+                  </Card>
                 </Reveal>
               );
             })}

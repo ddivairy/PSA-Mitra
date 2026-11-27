@@ -2,10 +2,12 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { Building2, ArrowRight, ShieldCheck, FileText, Users, Sparkles, FileCheck2 } from 'lucide-react';
+import { Building2, ArrowRight, ShieldCheck, FileText, Users, Sparkles, FileCheck2, ClipboardCheck } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { PUBLIC_ROUTES, PORTAL_PATHS } from '../../lib/public-navigation';
 import { Reveal } from './ui/Reveal';
+import { Card } from '@/src/components/ui/Card';
+import { Stepper } from '@/src/components/ui/Stepper';
 
 const benefits = [
   { title: 'Jangkau relawan yang relevan', desc: 'Program yang disetujui PSA dapat ditemukan calon relawan melalui katalog publik.', icon: Users },
@@ -22,10 +24,10 @@ const requiredDocuments = [
 ];
 
 const steps = [
-  { no: '01', title: 'Registrasi PIC', desc: 'Perwakilan resmi mengisi data akun dan organisasi.' },
-  { no: '02', title: 'Lengkapi profil & berkas', desc: 'Unggah dokumen legalitas dan informasi pendukung.' },
-  { no: '03', title: 'Peninjauan admin PSA', desc: 'Pengajuan ditinjau: disetujui, perlu revisi, atau ditolak.' },
-  { no: '04', title: 'Ajukan program', desc: 'Setelah disetujui, mitra dapat mengajukan proposal program.' },
+  { label: 'Registrasi PIC', description: 'Perwakilan resmi mengisi data akun dan profil organisasi.' },
+  { label: 'Lengkapi profil & berkas', description: 'Unggah dokumen legalitas dan informasi pendukung.' },
+  { label: 'Peninjauan admin PSA', description: 'Pengajuan ditinjau: disetujui, perlu revisi, atau ditolak.' },
+  { label: 'Ajukan program', description: 'Setelah disetujui, mitra dapat mengajukan proposal program.' },
 ];
 
 export const BecomePartnerLanding: React.FC = () => {
@@ -40,7 +42,7 @@ export const BecomePartnerLanding: React.FC = () => {
             <h1 className="mt-4 font-[family-name:var(--font-display)] text-4xl font-bold tracking-tight text-[var(--public-navy)] sm:text-5xl lg:text-[3.4rem] lg:leading-[1.08]">
               Perluas dampak sosial organisasi Anda bersama PSA
             </h1>
-            <p className="mt-5 max-w-2xl text-base leading-relaxed text-[#476276] sm:text-lg">
+            <p className="mt-5 max-w-2xl text-base leading-relaxed text-[var(--public-muted)] sm:text-lg">
               Ajukan program sosial organisasi Anda untuk ditinjau PSA, dipublikasikan secara bertanggung jawab, dan dijangkau oleh calon relawan yang relevan.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
@@ -75,12 +77,14 @@ export const BecomePartnerLanding: React.FC = () => {
           {benefits.map((b, i) => {
             const Icon = b.icon;
             return (
-              <Reveal key={b.title} delay={i * 0.04} className="public-card public-card-interactive p-6">
-                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--public-blue-soft)] text-[var(--public-blue)]">
-                  <Icon size={20} aria-hidden="true" />
-                </div>
-                <h3 className="mt-4 font-[family-name:var(--font-display)] text-lg font-bold tracking-tight text-[var(--public-navy)]">{b.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-[#557086]">{b.desc}</p>
+              <Reveal key={b.title} delay={i * 0.04}>
+                <Card interactive padding="md" className="h-full">
+                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--public-blue-soft)] text-[var(--public-blue)] transition-transform duration-300 group-hover:scale-105">
+                    <Icon size={20} aria-hidden="true" />
+                  </div>
+                  <h3 className="mt-4 font-[family-name:var(--font-display)] text-lg font-bold tracking-tight text-[var(--public-navy)]">{b.title}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-[var(--public-muted)]">{b.desc}</p>
+                </Card>
               </Reveal>
             );
           })}
@@ -89,39 +93,44 @@ export const BecomePartnerLanding: React.FC = () => {
 
       <section className="public-container pt-16 sm:pt-20">
         <div className="grid gap-6 lg:grid-cols-12">
-          <Reveal className="public-card p-6 sm:p-8 lg:col-span-7">
-            <p className="public-eyebrow">Kesiapan administrasi</p>
-            <h2 className="mt-3 font-[family-name:var(--font-display)] text-2xl font-bold tracking-tight text-[var(--public-navy)] sm:text-3xl">Dokumen persyaratan awal</h2>
-            <p className="mt-2 text-sm leading-relaxed text-[#557086]">Siapkan dokumen berikut agar proses peninjauan dapat berjalan lebih cepat dan jelas.</p>
-            <div className="mt-6 grid gap-3 sm:grid-cols-2">
-              {requiredDocuments.map((doc) => (
-                <div key={doc.name} className="rounded-xl border border-[#d7e4ee] bg-[#f7fbff] p-4">
-                  <div className="flex items-start gap-3">
-                    <FileText size={18} className="mt-0.5 shrink-0 text-[var(--public-blue)]" aria-hidden="true" />
-                    <div>
-                      <h3 className="text-sm font-bold text-[var(--public-navy)]">{doc.name}</h3>
-                      <p className="mt-1 text-xs leading-relaxed text-[#557086]">{doc.desc}</p>
+          <Reveal className="lg:col-span-7">
+            <Card padding="lg" className="h-full">
+              <p className="public-eyebrow">Kesiapan administrasi</p>
+              <h2 className="mt-3 font-[family-name:var(--font-display)] text-2xl font-bold tracking-tight text-[var(--public-navy)] sm:text-3xl">Dokumen persyaratan awal</h2>
+              <p className="mt-2 text-sm leading-relaxed text-[var(--public-muted)]">Siapkan dokumen berikut agar proses peninjauan dapat berjalan lebih cepat dan jelas.</p>
+              <div className="mt-6 grid gap-3 sm:grid-cols-2">
+                {requiredDocuments.map((doc) => (
+                  <div key={doc.name} className="rounded-xl border border-[var(--public-line)] bg-[var(--public-surface-alt)] p-4 transition-colors duration-200 hover:border-[rgba(42,125,193,0.25)]">
+                    <div className="flex items-start gap-3">
+                      <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white text-[var(--public-blue)] shadow-sm"><FileText size={16} aria-hidden="true" /></span>
+                      <div>
+                        <h3 className="text-sm font-bold text-[var(--public-navy)]">{doc.name}</h3>
+                        <p className="mt-1 text-xs leading-relaxed text-[var(--public-muted)]">{doc.desc}</p>
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            </Card>
           </Reveal>
 
-          <Reveal className="public-surface-dark rounded-[1.75rem] p-6 sm:p-8 lg:col-span-5" delay={0.05}>
-            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9ec8eb]">Alur kemitraan</p>
-            <h2 className="mt-3 font-[family-name:var(--font-display)] text-2xl font-bold tracking-tight text-white">Langkah yang transparan</h2>
-            <ol className="mt-6 space-y-4">
-              {steps.map((s) => (
-                <li key={s.no} className="flex gap-4 rounded-xl border border-white/10 bg-white/[0.04] p-4">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#2d6eae]/25 font-[family-name:var(--font-display)] text-sm font-bold text-[#9ec8eb]">{s.no}</span>
-                  <div>
-                    <h3 className="font-semibold text-white">{s.title}</h3>
-                    <p className="mt-1 text-sm leading-relaxed text-[#c7dceb]">{s.desc}</p>
-                  </div>
-                </li>
-              ))}
-            </ol>
+          <Reveal className="lg:col-span-5" delay={0.05}>
+            <div className="public-surface-dark h-full rounded-[1.75rem] p-6 sm:p-8">
+              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9ec8eb]">Alur kemitraan</p>
+              <h2 className="mt-3 font-[family-name:var(--font-display)] text-2xl font-bold tracking-tight text-white">Langkah yang transparan</h2>
+              <p className="mt-2 text-sm leading-relaxed text-[#c7dceb]">Setiap tahap memiliki tindak lanjut yang dapat dipantau.</p>
+              <ol className="mt-6 space-y-3" aria-label="Langkah kemitraan">
+                {steps.map((s, i) => (
+                  <li key={s.label} className="flex gap-4 rounded-xl border border-white/10 bg-white/[0.04] p-4">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[rgba(45,110,174,0.28)] font-[family-name:var(--font-display)] text-sm font-bold text-[#9ec8eb]" aria-hidden="true">{i + 1}</span>
+                    <div>
+                      <h3 className="font-semibold text-white">{s.label}</h3>
+                      <p className="mt-1 text-sm leading-relaxed text-[#c7dceb]">{s.description}</p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </div>
           </Reveal>
         </div>
       </section>
@@ -130,14 +139,15 @@ export const BecomePartnerLanding: React.FC = () => {
         <Reveal className="public-surface-dark relative overflow-hidden rounded-[2rem] px-6 py-10 text-center sm:px-10 sm:py-12">
           <div className="public-grid-pattern absolute inset-0 opacity-15" aria-hidden="true" />
           <div className="relative mx-auto max-w-2xl">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-white/10 text-[#9ec8eb]"><Building2 size={24} aria-hidden="true" /></div>
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-white/10 text-[#9ec8eb]"><ClipboardCheck size={24} aria-hidden="true" /></div>
             <h2 className="mt-5 font-[family-name:var(--font-display)] text-3xl font-bold tracking-tight text-white sm:text-4xl">Mulai langkah kolaborasi bersama PSA</h2>
             <p className="mt-3 text-base leading-relaxed text-[#cfe1ef]">Proses pengajuan dapat diselesaikan secara daring. Tim PSA akan meninjau dan menghubungi PIC Anda.</p>
-            <div className="mt-7">
+            <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
               <Link href={PUBLIC_ROUTES.registerPartner} className="public-btn-primary !bg-white !text-[var(--public-navy)] hover:!bg-[#eaf3fb]">
                 Mulai Pendaftaran Kemitraan
                 <ArrowRight size={16} aria-hidden="true" />
               </Link>
+              <Link href={PUBLIC_ROUTES.partners} className="public-btn-secondary !border-white/25 !bg-transparent !text-white hover:!bg-white/10">Lihat mitra terverifikasi</Link>
             </div>
           </div>
         </Reveal>
