@@ -492,7 +492,7 @@ export function PartnerRegistrationPage() {
                         </div>
                       </div>
 
-                      <label className="flex items-start gap-3 rounded-xl border border-[#d7e4ee] bg-[#f7fbff] p-4 text-sm text-[#476276]">
+                      <label className="flex items-start gap-3 rounded-xl border border-[var(--public-line)] bg-[#f7fbff] p-4 text-sm text-[var(--public-muted)]">
                         <input type="checkbox" checked={terms} onChange={e => { setTerms(e.target.checked); if (e.target.checked) setError(''); }} className="mt-1 h-4 w-4 rounded border-slate-300 text-[var(--public-blue)]" />
                         <span>Saya berwenang mewakili organisasi ini dan menyetujui Ketentuan Kemitraan PSA. <span className="text-rose-500">*</span></span>
                       </label>

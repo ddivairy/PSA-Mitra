@@ -13,6 +13,7 @@ interface ModalProps {
   panelClassName?: string;
   contentClassName?: string;
   position?: 'center' | 'bottom';
+  closeButtonClassName?: string;
 }
 
 export const Modal: React.FC<ModalProps> = ({
@@ -25,6 +26,7 @@ export const Modal: React.FC<ModalProps> = ({
   panelClassName = '',
   contentClassName = '',
   position = 'center',
+  closeButtonClassName = '',
 }) => {
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
@@ -84,7 +86,7 @@ export const Modal: React.FC<ModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#d3e1ec] text-[#557086] transition-colors hover:bg-white hover:text-[var(--public-navy,#0b2238)]"
+              className={['inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#d3e1ec] text-[#557086] transition-colors hover:bg-white hover:text-[var(--public-navy,#0b2238)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--public-focus)]', closeButtonClassName].filter(Boolean).join(' ')}
               aria-label="Tutup dialog"
             >
               <X size={20} aria-hidden="true" />

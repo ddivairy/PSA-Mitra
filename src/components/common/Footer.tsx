@@ -67,7 +67,7 @@ export const Footer: React.FC = () => {
                 <li><Link href={PUBLIC_ROUTES.becomePartner} className="inline-flex min-h-11 items-center hover:text-[var(--public-blue)]">Mengapa Bermitra</Link></li>
                 <li><Link href={PUBLIC_ROUTES.registerPartner} className="inline-flex min-h-11 items-center hover:text-[var(--public-blue)]">Ajukan Kemitraan</Link></li>
                 <li><Link href={PUBLIC_ROUTES.partners} className="inline-flex min-h-11 items-center hover:text-[var(--public-blue)]">Direktori Mitra</Link></li>
-                <li><Link href={PUBLIC_ROUTES.programs} className="inline-flex min-h-11 items-center gap-1 hover:text-[var(--public-blue)]">Program Kolaborasi <ArrowUpRight size={14} aria-hidden="true" /></Link></li>
+                <li><Link href={PUBLIC_ROUTES.programs} className="inline-flex min-h-11 items-center hover:text-[var(--public-blue)]">Program Kolaborasi</Link></li>
               </ul>
             </div>
 
@@ -75,9 +75,9 @@ export const Footer: React.FC = () => {
               <h2 className="font-[family-name:var(--font-display)] text-sm font-bold tracking-tight text-[var(--public-navy)]">Tata Kelola</h2>
               <ul className="mt-4 space-y-1 text-sm">
                 <li><Link href={PUBLIC_ROUTES.about} className="inline-flex min-h-11 items-center hover:text-[var(--public-blue)]">Prinsip Platform</Link></li>
-                <li><span className="inline-flex min-h-11 items-center text-[#60798d]">Kode Etik Relawan</span></li>
-                <li><span className="inline-flex min-h-11 items-center text-[#60798d]">Kebijakan Privasi Data</span></li>
-                <li><span className="inline-flex min-h-11 items-center text-[#60798d]">Standar Keselamatan Kerja</span></li>
+                <li><span className="inline-flex min-h-11 items-center text-[var(--public-muted)]">Kode Etik Relawan <span className="ml-1 text-xs font-normal">(Segera hadir)</span></span></li>
+                <li><span className="inline-flex min-h-11 items-center text-[var(--public-muted)]">Kebijakan Privasi Data <span className="ml-1 text-xs font-normal">(Segera hadir)</span></span></li>
+                <li><span className="inline-flex min-h-11 items-center text-[var(--public-muted)]">Standar Keselamatan Kerja <span className="ml-1 text-xs font-normal">(Segera hadir)</span></span></li>
               </ul>
             </div>
           </div>

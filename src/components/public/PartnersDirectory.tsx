@@ -86,7 +86,7 @@ export const PartnersDirectory: React.FC = () => {
           <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
             <label className="relative">
               <span className="sr-only">Cari mitra</span>
-              <Search size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#6b8294]" aria-hidden="true" />
+              <Search size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--public-muted)]" aria-hidden="true" />
               <input type="search" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="Cari organisasi, bidang, atau kota..." className="public-input !pl-11" />
             </label>
             <label>
@@ -137,19 +137,19 @@ export const PartnersDirectory: React.FC = () => {
                     </div>
 
                     <div className="mt-4 flex items-center gap-2 text-sm text-[var(--public-muted)]">
-                      <Briefcase size={14} className="shrink-0 text-[#6b8294]" aria-hidden="true" />
+                      <Briefcase size={14} className="shrink-0 text-[var(--public-muted)]" aria-hidden="true" />
                       <span className="min-w-0 break-words font-medium text-[var(--public-navy-soft)]">{part.sector || 'Bidang belum dicantumkan'}</span>
                     </div>
                     <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-[var(--public-muted)]">{part.description || 'Profil singkat mitra belum tersedia.'}</p>
 
                     <div className="mt-5 space-y-2 border-t border-[var(--public-line)] pt-4 text-sm text-[var(--public-muted)]">
                       <div className="flex items-center gap-2">
-                        <MapPin size={14} className="shrink-0 text-[#6b8294]" aria-hidden="true" />
+                        <MapPin size={14} className="shrink-0 text-[var(--public-muted)]" aria-hidden="true" />
                         <span className="min-w-0 break-words">{[part.city, part.province].filter(Boolean).join(', ') || 'Lokasi belum dicantumkan'}</span>
                       </div>
                       {part.website && (
                         <div className="flex min-w-0 items-center gap-2">
-                          <Globe size={14} className="shrink-0 text-[#6b8294]" aria-hidden="true" />
+                          <Globe size={14} className="shrink-0 text-[var(--public-muted)]" aria-hidden="true" />
                           <a href={part.website} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 min-w-0 items-center gap-1 font-medium text-[var(--public-blue)] hover:underline">
                             <span className="truncate">{part.website.replace(/^https?:\/\//, '')}</span>
                             <ExternalLink size={12} className="shrink-0" aria-hidden="true" />

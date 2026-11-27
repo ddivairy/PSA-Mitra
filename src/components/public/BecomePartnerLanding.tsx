@@ -47,7 +47,7 @@ export const BecomePartnerLanding: React.FC = () => {
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <Link href={role === 'partner' ? PORTAL_PATHS['part-dashboard'] : PUBLIC_ROUTES.registerPartner} className="public-btn-primary">
-                <span>{role === 'partner' ? 'Buka Dashboard Mitra' : 'Ajukan Kemitraan Baru'}</span>
+                <span>{role === 'partner' ? 'Buka Dashboard Mitra' : 'Ajukan Kemitraan'}</span>
                 <ArrowRight size={16} aria-hidden="true" />
               </Link>
               <Link href={PUBLIC_ROUTES.partners} className="public-btn-secondary">Lihat direktori mitra</Link>
@@ -59,8 +59,12 @@ export const BecomePartnerLanding: React.FC = () => {
               <div className="absolute -inset-3 rounded-[2rem] bg-[linear-gradient(145deg,rgba(45,110,174,0.12),rgba(11,34,56,0.04))]" aria-hidden="true" />
               <img
                 src="/images/partner_collaboration_handshake_1791874040258.jpg"
-                alt="Pertemuan kolaborasi antara tim PSA dan mitra organisasi"
-                className="relative aspect-[4/3] w-full rounded-[1.75rem] border border-[#d7e4ee] object-cover shadow-[0_24px_56px_-30px_rgba(11,34,56,0.45)]"
+                alt="Kolaborasi kemitraan organisasi dengan PSA"
+                width={1200}
+                height={900}
+                className="relative aspect-[4/3] w-full rounded-[1.75rem] border border-[var(--public-line)] object-cover shadow-[0_24px_56px_-30px_rgba(11,34,56,0.45)]"
+                loading="lazy"
+                decoding="async"
               />
             </div>
           </Reveal>
@@ -144,7 +148,7 @@ export const BecomePartnerLanding: React.FC = () => {
             <p className="mt-3 text-base leading-relaxed text-[#cfe1ef]">Proses pengajuan dapat diselesaikan secara daring. Tim PSA akan meninjau dan menghubungi PIC Anda.</p>
             <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
               <Link href={PUBLIC_ROUTES.registerPartner} className="public-btn-primary !bg-white !text-[var(--public-navy)] hover:!bg-[#eaf3fb]">
-                Mulai Pendaftaran Kemitraan
+                Ajukan Kemitraan
                 <ArrowRight size={16} aria-hidden="true" />
               </Link>
               <Link href={PUBLIC_ROUTES.partners} className="public-btn-secondary !border-white/25 !bg-transparent !text-white hover:!bg-white/10">Lihat mitra terverifikasi</Link>

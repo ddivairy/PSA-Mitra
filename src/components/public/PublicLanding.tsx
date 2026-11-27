@@ -166,6 +166,8 @@ export const PublicLanding: React.FC = () => {
                   <img
                     src="/images/hero_volunteer_community_1791874040463.jpg"
                     alt="Relawan berkolaborasi dalam kegiatan sosial komunitas"
+                    width={1600}
+                    height={1067}
                     className="h-[320px] w-full object-cover sm:h-[420px]"
                     loading="eager"
                     fetchPriority="high"
@@ -230,7 +232,7 @@ export const PublicLanding: React.FC = () => {
                   <Reveal key={prog.id} delay={index * 0.05}>
                     <Link href={`/program/${encodeURIComponent(prog.id)}`} className="public-card public-card-interactive group flex h-full flex-col overflow-hidden">
                       <div className="relative aspect-[16/10] overflow-hidden bg-slate-100">
-                        <img src={prog.image} alt={prog.title} className="h-full w-full object-cover transition-transform duration-500 motion-reduce:transition-none group-hover:scale-[1.03]" loading="lazy" />
+                        <img src={prog.image} alt={prog.title} width={1200} height={750} className="h-full w-full object-cover transition-transform duration-500 motion-reduce:transition-none group-hover:scale-[1.03]" loading="lazy" decoding="async" />
                         <div className="absolute left-4 top-4 flex flex-wrap gap-2">
                           <span className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold ${style.chip}`}>
                             <CategoryIcon size={13} aria-hidden="true" />
@@ -251,7 +253,7 @@ export const PublicLanding: React.FC = () => {
                           <div className="flex items-center gap-2"><Clock3 size={15} className="shrink-0 text-[var(--public-blue)]" aria-hidden="true" /><span>Deadline {prog.deadline}</span></div>
                           <div className="flex items-center gap-2"><Users size={15} className="shrink-0 text-[var(--public-blue)]" aria-hidden="true" /><span>{quotaLabel}{prog.targetQuota > 0 ? ` · ${prog.enrolledCount}/${prog.targetQuota} terdaftar` : ''}</span></div>
                         </div>
-                        <div className="mt-5 flex items-center justify-between border-t border-[#dce8f1] pt-4 text-sm font-semibold text-[var(--public-blue)]">
+                        <div className="mt-5 flex items-center justify-between border-t border-[var(--public-line)] pt-4 text-sm font-semibold text-[var(--public-blue)]">
                           <span>Lihat detail program</span>
                           <ArrowRight size={16} aria-hidden="true" className="transition-transform motion-reduce:transition-none group-hover:translate-x-1" />
                         </div>
@@ -317,7 +319,7 @@ export const PublicLanding: React.FC = () => {
               />
             </div>
 
-            <div className="mt-5 rounded-2xl border border-[#dce8f1] bg-[#f8fbfe] p-5 sm:p-6" aria-live="polite">
+            <div className="mt-5 rounded-2xl border border-[var(--public-line)] bg-[#f8fbfe] p-5 sm:p-6" aria-live="polite">
               <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[var(--public-blue)]">Detail langkah {currentStep + 1}</p>
               <p className="mt-2 font-[family-name:var(--font-display)] text-lg font-bold text-[var(--public-navy)]">{currentTrack.steps[currentStep].label}</p>
               <p className="mt-2 text-sm leading-relaxed text-[#557086]">{currentTrack.steps[currentStep].description}</p>
@@ -362,7 +364,7 @@ export const PublicLanding: React.FC = () => {
                 </div>
                 <h3 className="mt-4 font-[family-name:var(--font-display)] text-lg font-bold tracking-tight text-[var(--public-navy)]">{partner.name}</h3>
                 <p className="mt-1 text-sm text-[#557086]">{partner.sector}</p>
-                <p className="mt-3 text-sm text-[#60798d]">{partner.city}, {partner.province}</p>
+                <p className="mt-3 text-sm text-[var(--public-muted)]">{partner.city}, {partner.province}</p>
               </Reveal>
             ))}
           </div>

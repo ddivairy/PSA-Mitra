@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { Menu, X, ArrowRight, User as UserIcon, Building2, ShieldCheck, LogOut, LogIn } from 'lucide-react';
@@ -49,7 +49,7 @@ export const PublicNavbar: React.FC = () => {
     setIndicator({ left: rect.left - navRect.left, width: rect.width, visible: true });
   }, [pathname]);
 
-  useLayoutEffect(() => {
+  useEffect(() => {
     updateIndicator();
     const nav = navRef.current;
     if (!nav) return;

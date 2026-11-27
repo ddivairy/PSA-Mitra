@@ -29,11 +29,20 @@ type Filters = { category: string; format: string; province: string; city: strin
 const categories = ['Pendidikan', 'Lingkungan', 'Kesehatan', 'Pemberdayaan Masyarakat', 'Teknologi & Digital'];
 const defaultFilters: Filters = { category: 'all', format: 'all', province: 'all', city: 'all', sortBy: 'deadline' };
 
-function getApplyState(prog: Program, isApplied: boolean) {
+function getApplyState(prog: Program, isApplied: boolean, todayStr: string | null) {
   const isFull = prog.targetQuota > 0 && prog.enrolledCount >= prog.targetQuota;
   const isExecutionClosed = prog.publishedStatus !== 'published' || ['registration_closed', 'selection', 'participants_announced', 'preparing', 'ongoing', 'pending_completion', 'completed', 'canceled'].includes(prog.executionStatus || '');
-  const isDeadlinePassed = prog.deadline < new Date().toISOString().slice(0, 10);
+  const isDeadlinePassed = todayStr !== null && prog.deadline < todayStr;
   return { isFull, isExecutionClosed, isDeadlinePassed, disabled: isFull || isExecutionClosed || isDeadlinePassed, isApplied };
+}
+
+function formatIsoDate(iso: string) {
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
+  if (!match) return iso;
+  const month = months[Number(match[2]) - 1];
+  if (!month) return iso;
+  return `${Number(match[3])} ${month} ${match[1]}`;
 }
 
 function daysUntil(dateStr: string, todayStr: string | null) {
@@ -130,8 +139,8 @@ export const ProgramsDirectory: React.FC<ProgramsDirectoryProps> = ({
                 <SlidersHorizontal size={16} aria-hidden="true" /> Filter {activeFilterCount > 0 ? `(${activeFilterCount})` : ''}
               </button>
               <div className="hidden items-center rounded-xl border border-[var(--public-line)] bg-white p-1 md:inline-flex" role="group" aria-label="Mode tampilan">
-                <button type="button" aria-pressed={viewMode === 'grid'} aria-label="Tampilan grid" onClick={() => setViewMode('grid')} className={`inline-flex h-11 w-11 items-center justify-center rounded-lg transition-colors ${viewMode === 'grid' ? 'bg-[var(--public-blue-soft)] text-[var(--public-blue)]' : 'text-[#60798d] hover:bg-slate-50'}`}><LayoutGrid size={18} aria-hidden="true" /></button>
-                <button type="button" aria-pressed={viewMode === 'list'} aria-label="Tampilan daftar" onClick={() => setViewMode('list')} className={`inline-flex h-11 w-11 items-center justify-center rounded-lg transition-colors ${viewMode === 'list' ? 'bg-[var(--public-blue-soft)] text-[var(--public-blue)]' : 'text-[#60798d] hover:bg-slate-50'}`}><List size={18} aria-hidden="true" /></button>
+                <button type="button" aria-pressed={viewMode === 'grid'} aria-label="Tampilan grid" onClick={() => setViewMode('grid')} className={`inline-flex h-11 w-11 items-center justify-center rounded-lg transition-colors ${viewMode === 'grid' ? 'bg-[var(--public-blue-soft)] text-[var(--public-blue)]' : 'text-[var(--public-muted)] hover:bg-slate-50'}`}><LayoutGrid size={18} aria-hidden="true" /></button>
+                <button type="button" aria-pressed={viewMode === 'list'} aria-label="Tampilan daftar" onClick={() => setViewMode('list')} className={`inline-flex h-11 w-11 items-center justify-center rounded-lg transition-colors ${viewMode === 'list' ? 'bg-[var(--public-blue-soft)] text-[var(--public-blue)]' : 'text-[var(--public-muted)] hover:bg-slate-50'}`}><List size={18} aria-hidden="true" /></button>
               </div>
             </div>
           </div>
@@ -139,17 +148,17 @@ export const ProgramsDirectory: React.FC<ProgramsDirectoryProps> = ({
           <div className="mt-4 grid gap-3 md:grid-cols-12">
             <label className="relative md:col-span-6 lg:col-span-5">
               <span className="sr-only">Cari program</span>
-              <Search size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#6b8294]" aria-hidden="true" />
+              <Search size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--public-muted)]" aria-hidden="true" />
               <input type="search" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="Cari program, mitra, atau kota..." className="public-input !pl-11" />
             </label>
             <div className="hidden md:block md:col-span-3 lg:col-span-2">
-              <label><span className="sr-only">Format</span><select value={filters.format} onChange={(e) => setFilters((f) => ({ ...f, format: e.target.value }))} className="public-select"><option value="all">Semua format</option><option value="offline">Tatap muka</option><option value="online">Daring</option><option value="hybrid">Hybrid</option></select></label>
+              <label><span className="sr-only">Format</span><select id="program-filter-format" aria-label="Filter format" value={filters.format} onChange={(e) => setFilters((f) => ({ ...f, format: e.target.value }))} className="public-select"><option value="all">Semua format</option><option value="offline">Tatap muka</option><option value="online">Daring</option><option value="hybrid">Hybrid</option></select></label>
             </div>
             <div className="hidden md:block md:col-span-3 lg:col-span-2">
-              <label><span className="sr-only">Urutkan</span><select value={filters.sortBy} onChange={(e) => setFilters((f) => ({ ...f, sortBy: e.target.value as SortBy }))} className="public-select"><option value="deadline">Batas terdekat</option><option value="newest">Terbaru</option></select></label>
+              <label><span className="sr-only">Urutkan</span><select id="program-filter-sort" aria-label="Urutkan program" value={filters.sortBy} onChange={(e) => setFilters((f) => ({ ...f, sortBy: e.target.value as SortBy }))} className="public-select"><option value="deadline">Batas terdekat</option><option value="newest">Terbaru</option></select></label>
             </div>
             <div className="hidden lg:block lg:col-span-3">
-              <label><span className="sr-only">Provinsi</span><select value={filters.province} onChange={(e) => setFilters((f) => ({ ...f, province: e.target.value, city: 'all' }))} className="public-select"><option value="all">Semua provinsi</option>{INDONESIA_REGIONS.map((r) => <option key={r.province} value={r.province}>{r.province}</option>)}</select></label>
+              <label><span className="sr-only">Provinsi</span><select id="program-filter-province" aria-label="Filter provinsi" value={filters.province} onChange={(e) => setFilters((f) => ({ ...f, province: e.target.value, city: 'all' }))} className="public-select"><option value="all">Semua provinsi</option>{INDONESIA_REGIONS.map((r) => <option key={r.province} value={r.province}>{r.province}</option>)}</select></label>
             </div>
           </div>
 
@@ -160,12 +169,12 @@ export const ProgramsDirectory: React.FC<ProgramsDirectoryProps> = ({
             </div>
           </div>
 
-          <div className="mt-4 flex flex-col gap-3 border-t border-[#dce8f1] pt-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="mt-4 flex flex-col gap-3 border-t border-[var(--public-line)] pt-4 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-sm text-[#557086]">Menampilkan <strong className="font-[family-name:var(--font-display)] text-[var(--public-navy)]">{filteredPrograms.length}</strong> dari <strong className="font-[family-name:var(--font-display)] text-[var(--public-navy)]">{publishedPrograms.length}</strong> program</p>
             <div className="flex items-center gap-2">
               <div className="inline-flex items-center rounded-xl border border-[var(--public-line)] bg-white p-1 md:hidden" role="group" aria-label="Mode tampilan">
-                <button type="button" aria-pressed={viewMode === 'grid'} aria-label="Tampilan grid" onClick={() => setViewMode('grid')} className={`inline-flex h-11 w-11 items-center justify-center rounded-lg ${viewMode === 'grid' ? 'bg-[var(--public-blue-soft)] text-[var(--public-blue)]' : 'text-[#60798d]'}`}><LayoutGrid size={18} aria-hidden="true" /></button>
-                <button type="button" aria-pressed={viewMode === 'list'} aria-label="Tampilan daftar" onClick={() => setViewMode('list')} className={`inline-flex h-11 w-11 items-center justify-center rounded-lg ${viewMode === 'list' ? 'bg-[var(--public-blue-soft)] text-[var(--public-blue)]' : 'text-[#60798d]'}`}><List size={18} aria-hidden="true" /></button>
+                <button type="button" aria-pressed={viewMode === 'grid'} aria-label="Tampilan grid" onClick={() => setViewMode('grid')} className={`inline-flex h-11 w-11 items-center justify-center rounded-lg ${viewMode === 'grid' ? 'bg-[var(--public-blue-soft)] text-[var(--public-blue)]' : 'text-[var(--public-muted)]'}`}><LayoutGrid size={18} aria-hidden="true" /></button>
+                <button type="button" aria-pressed={viewMode === 'list'} aria-label="Tampilan daftar" onClick={() => setViewMode('list')} className={`inline-flex h-11 w-11 items-center justify-center rounded-lg ${viewMode === 'list' ? 'bg-[var(--public-blue-soft)] text-[var(--public-blue)]' : 'text-[var(--public-muted)]'}`}><List size={18} aria-hidden="true" /></button>
               </div>
               {activeFilterCount > 0 && <button type="button" onClick={resetFilters} className="inline-flex min-h-11 items-center gap-1 rounded-lg px-3 text-sm font-semibold text-[var(--public-blue)] hover:bg-blue-50"><X size={14} aria-hidden="true" /> Reset filter</button>}
             </div>
@@ -198,7 +207,7 @@ export const ProgramsDirectory: React.FC<ProgramsDirectoryProps> = ({
           <div className={viewMode === 'grid' ? 'grid gap-5 md:grid-cols-2 xl:grid-cols-3' : 'grid gap-4'}>
             {filteredPrograms.map((prog, index) => {
               const isApplied = hasUserApplied(prog.id);
-              const state = getApplyState(prog, isApplied);
+              const state = getApplyState(prog, isApplied, todayStr);
               const style = getCategoryStyle(prog.category);
               const CategoryIcon = style.Icon;
               const days = daysUntil(prog.deadline, todayStr);
@@ -207,7 +216,7 @@ export const ProgramsDirectory: React.FC<ProgramsDirectoryProps> = ({
               return (
                 <Reveal key={prog.id} delay={Math.min(index * 0.03, 0.18)} className={`public-card public-card-interactive group flex h-full flex-col overflow-hidden ${viewMode === 'list' ? 'md:flex-row' : ''}`}>
                   <div className={`relative overflow-hidden bg-slate-100 ${viewMode === 'list' ? 'aspect-[16/10] md:aspect-auto md:w-[320px] md:shrink-0' : 'aspect-[16/10]'}`}>
-                    <img src={prog.image} alt={prog.title} className="h-full w-full object-cover transition-transform duration-500 motion-reduce:transition-none group-hover:scale-[1.03]" loading="lazy" />
+                    <img src={prog.image} alt={prog.title} width={1200} height={675} className="h-full w-full object-cover transition-transform duration-500 motion-reduce:transition-none group-hover:scale-[1.03]" loading="lazy" decoding="async" />
                     <div className="absolute left-4 right-4 top-4 flex flex-wrap gap-2">
                       <span className={`inline-flex max-w-full items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1 text-xs font-semibold ${style.chip}`}><CategoryIcon size={13} className="shrink-0" aria-hidden="true" /> <span className="truncate">{prog.category}</span></span>
                       <span className="rounded-full bg-[#0b2238]/80 px-3 py-1 text-xs font-semibold whitespace-nowrap text-white backdrop-blur-sm">{prog.format.toUpperCase()}</span>
@@ -215,7 +224,7 @@ export const ProgramsDirectory: React.FC<ProgramsDirectoryProps> = ({
                     <ProgramPointsSlot />
                   </div>
                   <div className="flex flex-1 flex-col p-5 sm:p-6">
-                    <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.08em] text-[#60798d]"><Building2 size={13} className="shrink-0" aria-hidden="true" /> <span className="truncate">{prog.partnerName}</span></div>
+                    <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.08em] text-[var(--public-muted)]"><Building2 size={13} className="shrink-0" aria-hidden="true" /> <span className="truncate">{prog.partnerName}</span></div>
                     <h3 className="mt-2 line-clamp-2 break-words font-[family-name:var(--font-display)] text-xl font-bold tracking-tight text-[var(--public-navy)]"><Link href={`/program/${encodeURIComponent(prog.id)}`} className="hover:text-[var(--public-blue)]">{prog.title}</Link></h3>
                     <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-[#557086]">{prog.summary}</p>
                     <div className="mt-5 space-y-2 text-sm text-[#4e6578]">
@@ -224,10 +233,10 @@ export const ProgramsDirectory: React.FC<ProgramsDirectoryProps> = ({
                       <div className="flex items-center gap-2"><Clock size={15} className="shrink-0 text-rose-600" aria-hidden="true" /><span>{deadlineLabel(prog.deadline, days)}</span></div>
                     </div>
 
-                    <div className="mt-auto border-t border-[#dce8f1] pt-4">
+                    <div className="mt-auto border-t border-[var(--public-line)] pt-4">
                       <div className="flex items-center justify-between gap-3 text-sm text-[#557086]">
                         <span><strong className="font-[family-name:var(--font-display)] text-[var(--public-navy)]">{quotaText}</strong></span>
-                        {prog.targetQuota > 0 && <span className="text-xs font-semibold text-[#60798d]">{quotaPct}%</span>}
+                        {prog.targetQuota > 0 && <span className="text-xs font-semibold text-[var(--public-muted)]">{quotaPct}%</span>}
                       </div>
                       {prog.targetQuota > 0 && (
                         <div className="mt-2 h-2 overflow-hidden rounded-full bg-[#e5eff8]" role="progressbar" aria-valuenow={prog.enrolledCount} aria-valuemin={0} aria-valuemax={prog.targetQuota} aria-label="Kuota pendaftar">
@@ -273,7 +282,7 @@ export const ProgramsDirectory: React.FC<ProgramsDirectoryProps> = ({
             <select value={draftFilters.sortBy} onChange={(e) => setDraftFilters((f) => ({ ...f, sortBy: e.target.value as SortBy }))} className="public-select mt-2"><option value="deadline">Batas pendaftaran terdekat</option><option value="newest">Program terbaru</option></select>
           </label>
         </div>
-        <div className="mt-6 flex flex-col-reverse gap-3 border-t border-[#dce8f1] pt-5 sm:flex-row sm:justify-end">
+        <div className="mt-6 flex flex-col-reverse gap-3 border-t border-[var(--public-line)] pt-5 sm:flex-row sm:justify-end">
           <Button variant="secondary" onClick={resetDraft} className="!w-full sm:!w-auto">Reset</Button>
           <Button onClick={applyDraft} className="!w-full sm:!w-auto">Terapkan {draftActiveCount > 0 ? `(${draftActiveCount})` : ''}</Button>
         </div>
@@ -287,40 +296,40 @@ export const ProgramsDirectory: React.FC<ProgramsDirectoryProps> = ({
           subtitle={`Diselenggarakan oleh ${activeModalProgram.partnerName}`}
           maxWidth="4xl"
         >
-          <ProgramDetailModalContent program={activeModalProgram} canApplyToProgram={canApplyToProgram} hasUserApplied={hasUserApplied} onClose={() => { setActiveModalProgram(null); if (onClearSelectedProgram) onClearSelectedProgram(); }} onOpenApply={(prog) => { setActiveModalProgram(null); onOpenApply(prog); }} />
+          <ProgramDetailModalContent program={activeModalProgram} canApplyToProgram={canApplyToProgram} hasUserApplied={hasUserApplied} todayStr={todayStr} onClose={() => { setActiveModalProgram(null); if (onClearSelectedProgram) onClearSelectedProgram(); }} onOpenApply={(prog) => { setActiveModalProgram(null); onOpenApply(prog); }} />
         </Modal>
       )}
     </div>
   );
 };
 
-function ProgramDetailModalContent({ program, canApplyToProgram, hasUserApplied, onClose, onOpenApply }: { program: Program; canApplyToProgram: boolean; hasUserApplied: (id: string) => boolean; onClose: () => void; onOpenApply: (p: Program) => void }) {
-  const state = getApplyState(program, hasUserApplied(program.id));
+function ProgramDetailModalContent({ program, canApplyToProgram, hasUserApplied, todayStr, onClose, onOpenApply }: { program: Program; canApplyToProgram: boolean; hasUserApplied: (id: string) => boolean; todayStr: string | null; onClose: () => void; onOpenApply: (p: Program) => void }) {
+  const state = getApplyState(program, hasUserApplied(program.id), todayStr);
   return (
     <div className="space-y-6">
-      <div className="overflow-hidden rounded-2xl border border-[#d7e4ee]">
-        <img src={program.image} alt={program.title} className="max-h-72 w-full object-cover" />
+      <div className="overflow-hidden rounded-2xl border border-[var(--public-line)]">
+        <img src={program.image} alt={program.title} width={1200} height={675} className="max-h-72 w-full object-cover" loading="lazy" decoding="async" />
       </div>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {[['Batas pendaftaran', program.deadline], ['Periode kegiatan', program.startDate], ['Kuota', `${program.enrolledCount} / ${program.targetQuota > 0 ? program.targetQuota : 'Terbuka'}`], ['Lokasi', program.city || 'Daring']].map(([label, value]) => (
-          <div key={label} className="rounded-xl bg-[#f7fbff] p-4"><div className="text-xs font-semibold uppercase tracking-[0.08em] text-[#60798d]">{label}</div><div className="mt-1 text-sm font-semibold text-[var(--public-navy)]">{value}</div></div>
+          <div key={label} className="rounded-xl bg-[#f7fbff] p-4"><div className="text-xs font-semibold uppercase tracking-[0.08em] text-[var(--public-muted)]">{label}</div><div className="mt-1 text-sm font-semibold text-[var(--public-navy)]">{value}</div></div>
         ))}
       </div>
       <section className="rounded-2xl border border-blue-100 bg-blue-50/60 p-5">
         <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[var(--public-blue)]">Status pelaksanaan</p>
         <p className="mt-1 font-[family-name:var(--font-display)] text-lg font-bold text-[var(--public-navy)]">{program.publishedStatus === 'closed' ? 'Pendaftaran ditutup oleh admin' : ({ planned: 'Segera dibuka', registration_open: 'Pendaftaran dibuka', registration_closed: 'Pendaftaran ditutup', selection: 'Seleksi peserta', participants_announced: 'Pengumuman peserta', preparing: 'Persiapan kegiatan', ongoing: 'Sedang berlangsung', pending_completion: 'Menunggu verifikasi selesai', completed: 'Selesai', canceled: 'Dibatalkan' }[program.executionStatus || 'planned'])}</p>
-        {program.publicAnnouncement && <p className="mt-2 text-sm text-[#476276]">{program.publicAnnouncement}</p>}
-        {program.publicTimeline?.length ? <ol className="mt-4 space-y-2 border-l border-blue-200 pl-4">{program.publicTimeline.map((event, idx) => <li key={`${event.createdAt}-${idx}`} className="text-sm text-[#476276]"><time className="mr-2 text-xs font-medium text-[#60798d]" dateTime={event.createdAt}>{new Date(event.createdAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}</time>{event.announcement || event.status}</li>)}</ol> : null}
+        {program.publicAnnouncement && <p className="mt-2 text-sm text-[var(--public-muted)]">{program.publicAnnouncement}</p>}
+        {program.publicTimeline?.length ? <ol className="mt-4 space-y-2 border-l border-blue-200 pl-4">{program.publicTimeline.map((event, idx) => <li key={`${event.createdAt}-${idx}`} className="text-sm text-[var(--public-muted)]"><time className="mr-2 text-xs font-medium text-[var(--public-muted)]" dateTime={event.createdAt}>{formatIsoDate(event.createdAt)}</time>{event.announcement || event.status}</li>)}</ol> : null}
       </section>
-      <section><h4 className="font-[family-name:var(--font-display)] text-lg font-bold text-[var(--public-navy)]">Deskripsi program</h4><p className="mt-2 text-sm leading-relaxed text-[#476276]">{program.description}</p></section>
-      {program.objectives?.length > 0 && <section><h4 className="font-[family-name:var(--font-display)] text-lg font-bold text-[var(--public-navy)]">Tujuan & capaian</h4><ul className="mt-3 space-y-2">{program.objectives.map((obj, i) => <li key={i} className="flex items-start gap-2 text-sm text-[#476276]"><CheckCircle2 size={16} className="mt-0.5 shrink-0 text-[var(--public-blue)]" aria-hidden="true" /><span>{obj}</span></li>)}</ul></section>}
+      <section><h4 className="font-[family-name:var(--font-display)] text-lg font-bold text-[var(--public-navy)]">Deskripsi program</h4><p className="mt-2 text-sm leading-relaxed text-[var(--public-muted)]">{program.description}</p></section>
+      {program.objectives?.length > 0 && <section><h4 className="font-[family-name:var(--font-display)] text-lg font-bold text-[var(--public-navy)]">Tujuan & capaian</h4><ul className="mt-3 space-y-2">{program.objectives.map((obj, i) => <li key={i} className="flex items-start gap-2 text-sm text-[var(--public-muted)]"><CheckCircle2 size={16} className="mt-0.5 shrink-0 text-[var(--public-blue)]" aria-hidden="true" /><span>{obj}</span></li>)}</ul></section>}
       <div className="grid gap-4 sm:grid-cols-2">
-        <section className="public-card p-5"><h4 className="font-[family-name:var(--font-display)] text-base font-bold text-[var(--public-navy)]">Jadwal & lokasi</h4><p className="mt-2 text-sm text-[#476276]"><strong>Jadwal:</strong> {program.schedule}</p>{program.address && <p className="mt-2 text-sm text-[#476276]"><strong>Alamat:</strong> {program.address}</p>}</section>
-        <section className="public-card p-5"><h4 className="font-[family-name:var(--font-display)] text-base font-bold text-[var(--public-navy)]">Persyaratan relawan</h4><ul className="mt-2 space-y-1.5 text-sm text-[#476276]">{program.requirements.map((req, idx) => <li key={idx} className="flex gap-2"><span className="text-[var(--public-blue)]">•</span><span>{req}</span></li>)}</ul></section>
+        <section className="public-card p-5"><h4 className="font-[family-name:var(--font-display)] text-base font-bold text-[var(--public-navy)]">Jadwal & lokasi</h4><p className="mt-2 text-sm text-[var(--public-muted)]"><strong>Jadwal:</strong> {program.schedule}</p>{program.address && <p className="mt-2 text-sm text-[var(--public-muted)]"><strong>Alamat:</strong> {program.address}</p>}</section>
+        <section className="public-card p-5"><h4 className="font-[family-name:var(--font-display)] text-base font-bold text-[var(--public-navy)]">Persyaratan relawan</h4><ul className="mt-2 space-y-1.5 text-sm text-[var(--public-muted)]">{program.requirements.map((req, idx) => <li key={idx} className="flex gap-2"><span className="text-[var(--public-blue)]">•</span><span>{req}</span></li>)}</ul></section>
       </div>
       {program.accessibilityInfo && <div className="flex items-start gap-3 rounded-xl border border-blue-100 bg-blue-50/60 p-4 text-sm text-[#35546a]"><Info size={18} className="mt-0.5 shrink-0 text-[var(--public-blue)]" aria-hidden="true" /><div><span className="font-semibold text-[var(--public-navy)]">Aksesibilitas: </span>{program.accessibilityInfo}</div></div>}
-      <div className="text-sm text-[#60798d]">Narahubung: <strong className="text-[var(--public-navy)]">{program.picName}</strong> ({program.picContact})</div>
-      <div className="flex flex-col-reverse gap-3 border-t border-[#dce8f1] pt-5 sm:flex-row sm:justify-end">
+      <div className="text-sm text-[var(--public-muted)]">Narahubung: <strong className="text-[var(--public-navy)]">{program.picName}</strong> ({program.picContact})</div>
+      <div className="flex flex-col-reverse gap-3 border-t border-[var(--public-line)] pt-5 sm:flex-row sm:justify-end">
         <button type="button" onClick={onClose} className="public-btn-secondary !rounded-xl">Tutup</button>
         {!canApplyToProgram ? (
           <span className="inline-flex min-h-11 items-center justify-center px-4 text-sm text-[#557086]">Pendaftaran publik dapat dilakukan tanpa akun.</span>

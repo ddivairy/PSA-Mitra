@@ -135,11 +135,11 @@ export const VolunteerApplyModal: React.FC<VolunteerApplyModalProps> = ({
           <span>Saya menyatakan data yang diisi benar dan berkomitmen mengikuti rangkaian program dengan penuh tanggung jawab.</span>
         </label>
 
-        <div className="flex flex-col-reverse gap-3 border-t border-[#dce8f1] pt-5 sm:flex-row sm:justify-end">
-          <button type="button" onClick={onClose} className="public-btn-secondary !rounded-xl">
+        <div className="flex flex-col-reverse gap-3 border-t border-[var(--public-line)] pt-5 sm:flex-row sm:justify-end">
+          <button type="button" onClick={onClose} className="public-btn-secondary !rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--public-focus)]">
             Batal
           </button>
-          <button type="submit" disabled={isSubmitting} className="public-btn-primary !rounded-xl disabled:cursor-not-allowed disabled:opacity-60">
+          <button type="submit" disabled={isSubmitting} className="public-btn-primary !rounded-xl disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--public-focus)]">
             {isSubmitting ? <span>Mengirim pendaftaran...</span> : <><span>Kirim pendaftaran</span><ArrowRight size={16} aria-hidden="true" /></>}
           </button>
         </div>
