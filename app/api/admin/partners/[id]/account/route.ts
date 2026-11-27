@@ -1,16 +1,10 @@
 import { requirePsaAdmin } from '@/lib/supabase/server-admin';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { generateTemporaryPassword } from '@/lib/partnership/decision.mjs';
 
 export const runtime = 'nodejs';
 type Context = { params: Promise<{ id: string }> };
 type PartnerAuthUser = { id: string; email?: string; app_metadata: Record<string, any> };
-
-function temporaryPassword(name: string, registeredAt: string) {
-  const date = new Date(registeredAt);
-  const datePart = `${String(date.getUTCDate()).padStart(2, '0')}${String(date.getUTCMonth() + 1).padStart(2, '0')}${date.getUTCFullYear()}`;
-  const cleanName = name.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]/g, '');
-  return `${cleanName}${datePart}`;
-}
 
 async function findAuthUserByEmail(db: SupabaseClient, email: string): Promise<PartnerAuthUser | null> {
   for (let page = 1; ; page += 1) {
@@ -31,14 +25,7 @@ export async function POST(_request: Request, { params }: Context) {
   if (organizationError || !organization) return Response.json({ error: 'Organisasi mitra tidak ditemukan.' }, { status: 404 });
   if (organization.status !== 'approved') return Response.json({ error: 'Akun hanya dapat dibuat untuk organisasi yang telah disetujui.' }, { status: 409 });
 
-  const { data: application } = await auth.db.from('partnership_applications')
-    .select('registration_date')
-    .eq('partner_id', organization.id)
-    .order('created_at', { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  const password = temporaryPassword(organization.name, application?.registration_date || organization.created_at);
-  if (password.length < 12) return Response.json({ error: 'Nama organisasi menghasilkan kata sandi sementara yang terlalu pendek.' }, { status: 400 });
+  const password = generateTemporaryPassword();
   let user;
   let createdAccount = false;
   try { user = await findAuthUserByEmail(auth.db, organization.pic_email); }

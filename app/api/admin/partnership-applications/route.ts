@@ -11,9 +11,9 @@ export async function GET() {
     auth.db.from('partner_organizations').select('id,user_id,name,pic_name,pic_email,pic_phone,status,created_at').eq('status', 'approved').order('created_at', { ascending: false }),
   ]);
   if (apps.error || docs.error || partnerDocs.error || partners.error) return Response.json({ error: 'Gagal memuat pengajuan dan mitra.' }, { status: 500 });
-  const documents = await Promise.all([...(docs.data || []).map(doc=>({...doc,organization_id:null as string|null})),...(partnerDocs.data||[]).map(doc=>({...doc,application_id:null as string|null,file_name:doc.name}))].map(async doc => {
-    const signed = doc.storage_path ? await auth.db.storage.from('partner-documents').createSignedUrl(doc.storage_path, 300) : null;
-    return { ...doc, url: signed?.data?.signedUrl || null };
+  const documents = [...(docs.data || []).map(doc => ({ ...doc, organization_id: null as string | null })), ...(partnerDocs.data || []).map(doc => ({ ...doc, application_id: null as string | null, file_name: doc.name }))].map(doc => ({
+    ...doc,
+    url: null as string | null,
   }));
   return Response.json({ applications: apps.data, documents, approvedPartners: partners.data });
 }

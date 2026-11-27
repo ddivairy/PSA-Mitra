@@ -1,8 +1,14 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
-import { Search } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Download, Eye, FileText, RefreshCw, Search, ShieldCheck, XCircle } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { Modal } from '../common/Modal';
+import { Badge } from '../ui/Badge';
+import { Button } from '../ui/Button';
+import { EmptyState } from '../ui/EmptyState';
+import { ErrorState } from '../ui/ErrorState';
+import { Skeleton } from '../ui/Skeleton';
 
 type Application = {
   id: string;
@@ -24,65 +30,45 @@ type Application = {
   account_status: string;
   is_offline: boolean;
   created_at: string;
+  reviewed_at?: string | null;
 };
 
-type Document = { id: string; application_id: string | null; organization_id?:string|null; file_name: string; url: string | null };
-type Volunteer = {
-  id: string;
-  full_name: string;
-  email: string;
-  phone: string;
-  province: string;
-  city: string;
-  motivation: string;
-  status: string;
-  review_notes: string | null;
-  created_at: string;
-};
-type ApprovedPartner = {
-  id: string;
-  user_id: string;
-  name: string;
-  pic_name: string;
-  pic_email: string;
-  pic_phone: string;
-  status: string;
-  created_at: string;
-};
+type Document = { id: string; application_id: string | null; organization_id?: string | null; file_name: string; url: string | null; storage_path?: string | null };
+type Volunteer = { id: string; full_name: string; email: string; phone: string; province: string; city: string; motivation: string; status: string; review_notes: string | null; created_at: string };
+type ApprovedPartner = { id: string; user_id: string; name: string; pic_name: string; pic_email: string; pic_phone: string; status: string; created_at: string };
 type Section = 'partnerships' | 'volunteers' | 'accounts';
-type PartnerGroup = 'pending' | 'approved' | 'rejected';
+type StatusFilter = 'all' | 'submitted' | 'under_review' | 'revision_required' | 'approved' | 'rejected';
 
-const fieldClass = 'rounded-lg border border-slate-300 bg-white p-2.5 text-sm';
-const emptyForm = {
-  organization_name: '',
-  organization_type: 'foundation',
-  sector: '',
-  province: '',
-  city: '',
-  address: '',
-  description: '',
-  website: '',
-  pic_name: '',
-  pic_role: '',
-  pic_email: '',
-  pic_phone: '',
+const statusLabels: Record<string, string> = {
+  submitted: 'Diajukan',
+  under_review: 'Dalam peninjauan',
+  revision_required: 'Perlu revisi',
+  approved: 'Disetujui',
+  rejected: 'Ditolak',
 };
 
-const formFields: { key: keyof typeof emptyForm; label: string; required?: boolean; type?: string }[] = [
-  { key: 'organization_name', label: 'Nama organisasi', required: true },
-  { key: 'sector', label: 'Sektor', required: true },
-  { key: 'province', label: 'Provinsi', required: true },
-  { key: 'city', label: 'Kota/Kabupaten', required: true },
-  { key: 'address', label: 'Alamat' },
-  { key: 'description', label: 'Profil singkat' },
-  { key: 'website', label: 'Website', type: 'url' },
-  { key: 'pic_name', label: 'Nama PIC', required: true },
-  { key: 'pic_role', label: 'Jabatan PIC', required: true },
-  { key: 'pic_email', label: 'Email PIC', required: true, type: 'email' },
-  { key: 'pic_phone', label: 'WhatsApp PIC', required: true },
-];
+const statusTone: Record<string, 'neutral' | 'blue' | 'warning' | 'success' | 'danger'> = {
+  submitted: 'neutral',
+  under_review: 'blue',
+  revision_required: 'warning',
+  approved: 'success',
+  rejected: 'danger',
+};
 
+const PAGE_SIZE = 10;
 const numberFormatter = new Intl.NumberFormat('id-ID');
+const fieldClass = 'w-full rounded-lg border border-slate-300 bg-white p-2.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100';
+
+const emptyForm = {
+  organization_name: '', organization_type: 'foundation', sector: '', province: '', city: '', address: '', description: '', website: '', pic_name: '', pic_role: '', pic_email: '', pic_phone: '',
+};
+
+function formatDate(value?: string | null) {
+  if (!value) return '-';
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return '-';
+  return d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+}
 
 export function AdminIntakeReview() {
   const { refreshAdminWorkspace } = useApp();
@@ -92,187 +78,167 @@ export function AdminIntakeReview() {
   const [approvedPartners, setApprovedPartners] = useState<ApprovedPartner[]>([]);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  const [loading, setLoading] = useState(true);
-  const [notes, setNotes] = useState<Record<string, string>>({});
-  const [manual, setManual] = useState(false);
   const [passwordNotice, setPasswordNotice] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [section, setSection] = useState<Section>('partnerships');
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [page, setPage] = useState(1);
+  const [manual, setManual] = useState(false);
   const [manualDocument, setManualDocument] = useState<File | null>(null);
   const [form, setForm] = useState(emptyForm);
-  const [section, setSection] = useState<Section>('partnerships');
-  const [partnerGroup, setPartnerGroup] = useState<PartnerGroup>('pending');
-  const [searchQuery, setSearchQuery] = useState('');
+  const [notes, setNotes] = useState<Record<string, string>>({});
+  const [selected, setSelected] = useState<Application | null>(null);
+  const [decisionModal, setDecisionModal] = useState<{ app: Application; status: 'approved' | 'revision_required' | 'rejected' | 'under_review' } | null>(null);
+  const [decisionNote, setDecisionNote] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [docBusyId, setDocBusyId] = useState<string | null>(null);
 
-  const pendingApplications = apps.filter(application =>
-    application.status !== 'approved' && application.status !== 'rejected'
-  );
-  const approvedApplications = apps.filter(application => application.status === 'approved');
-  const rejectedApplications = apps.filter(application => application.status === 'rejected');
-  const visibleApplications = useMemo(() => {
-    const group = {
-      pending: pendingApplications,
-      approved: approvedApplications,
-      rejected: rejectedApplications,
-    }[partnerGroup];
-    const query = searchQuery.trim().toLocaleLowerCase('id-ID');
-    if (!query) return group;
-    return group.filter(application => [
-      application.organization_name,
-      application.sector,
-      application.pic_name,
-      application.pic_email,
-      application.city,
-    ].some(value => value.toLocaleLowerCase('id-ID').includes(query)));
-  }, [apps, partnerGroup, searchQuery]);
-
-  async function load() {
+  const load = useCallback(async () => {
     setLoading(true);
+    setError('');
     try {
-      const [applicationResponse, volunteerResponse] = await Promise.all([
-        fetch('/api/admin/partnership-applications', { cache: 'no-store' }),
-        fetch('/api/admin/volunteer-registrations', { cache: 'no-store' }),
+      const [appRes, volRes] = await Promise.all([
+        fetch('/api/admin/partnership-applications', { credentials: 'include' }),
+        fetch('/api/admin/volunteer-registrations', { credentials: 'include' }),
       ]);
-      const [applicationData, volunteerData] = await Promise.all([
-        applicationResponse.json(),
-        volunteerResponse.json(),
-      ]);
-      if (!applicationResponse.ok || !volunteerResponse.ok) {
-        throw new Error(applicationData.error || volunteerData.error || 'Gagal memuat data.');
-      }
-      setApps(applicationData.applications || []);
-      setDocs(applicationData.documents || []);
-      setApprovedPartners(applicationData.approvedPartners || []);
-      setVolunteers(volunteerData.registrations || []);
-      setError('');
-    } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : 'Gagal memuat data.');
+      const appData = await appRes.json();
+      const volData = await volRes.json();
+      if (!appRes.ok) throw new Error(appData.error || 'Gagal memuat pengajuan mitra.');
+      if (!volRes.ok) throw new Error(volData.error || 'Gagal memuat pendaftaran relawan.');
+      setApps(appData.applications || []);
+      setDocs(appData.documents || []);
+      setApprovedPartners(appData.approvedPartners || []);
+      setVolunteers(volData.registrations || []);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Gagal memuat data pengelolaan.');
     } finally {
       setLoading(false);
     }
-  }
-
-  useEffect(() => {
-    void load();
   }, []);
 
-  async function decide(id: string, status: string, notesValue: string) {
+  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { setPage(1); }, [statusFilter, searchQuery]);
+
+  const filteredApplications = useMemo(() => {
+    const q = searchQuery.toLowerCase().trim();
+    return apps.filter(app => {
+      if (statusFilter !== 'all' && app.status !== statusFilter) return false;
+      if (!q) return true;
+      return [app.organization_name, app.pic_name, app.pic_email, app.sector, app.city, app.province, app.organization_type].some(v => (v || '').toLowerCase().includes(q));
+    });
+  }, [apps, statusFilter, searchQuery]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredApplications.length / PAGE_SIZE));
+  const pagedApplications = filteredApplications.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  useEffect(() => { if (page > totalPages) setPage(totalPages); }, [page, totalPages]);
+
+  const statusCounts = useMemo(() => {
+    const counts: Record<StatusFilter, number> = { all: apps.length, submitted: 0, under_review: 0, revision_required: 0, approved: 0, rejected: 0 };
+    for (const app of apps) if (app.status in counts) counts[app.status as StatusFilter] += 1;
+    return counts;
+  }, [apps]);
+
+  const docsFor = useCallback((app: Application) => docs.filter(d => d.application_id === app.id || (app.partner_id && d.organization_id === app.partner_id)), [docs]);
+
+  const openSignedDoc = async (app: Application, doc: Document) => {
+    setDocBusyId(doc.id);
+    setError('');
+    try {
+      const res = await fetch(`/api/admin/partnership-applications/${encodeURIComponent(app.id)}/documents/${encodeURIComponent(doc.id)}`, { credentials: 'include' });
+      const data = await res.json();
+      if (!res.ok || !data.url) throw new Error(data.error || 'Gagal membuka dokumen.');
+      window.open(data.url, '_blank', 'noopener,noreferrer');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Gagal membuka dokumen.');
+    } finally {
+      setDocBusyId(null);
+    }
+  };
+
+  const submitDecision = async () => {
+    if (!decisionModal) return;
+    const { app, status } = decisionModal;
+    const note = decisionNote.trim();
+    if ((status === 'revision_required' || status === 'rejected') && !note) {
+      setError(status === 'revision_required' ? 'Catatan revisi wajib diisi.' : 'Alasan penolakan wajib diisi.');
+      return;
+    }
+    setBusy(true);
     setError('');
     setNotice('');
     setPasswordNotice('');
     try {
-      const response = await fetch(`/api/admin/partnership-applications/${encodeURIComponent(id)}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status, notes: notesValue }),
+      const res = await fetch(`/api/admin/partnership-applications/${encodeURIComponent(app.id)}`, {
+        method: 'PATCH', credentials: 'include', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status, notes: note }),
       });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || 'Keputusan gagal.');
-      if (data.temporaryPassword) {
-        setPasswordNotice(`Akun dibuat. Kata sandi sementara (tampilkan dan salin sekarang): ${data.temporaryPassword}`);
-      } else if (status === 'approved') {
-        setNotice(data.accountAlreadyCreated ? 'Akun mitra sudah tertaut; tidak dibuat ulang.' : 'Pengajuan disetujui.');
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Keputusan gagal disimpan.');
+      if (status === 'approved') {
+        const delivery = data.emailDelivery === 'sent' ? 'Email kredensial terkirim.' : data.emailDelivery === 'prepared' ? 'Email belum dikonfigurasi; kredensial dicatat untuk tindak lanjut development.' : data.emailDelivery === 'failed' ? `Email kredensial gagal dikirim: ${data.emailError || 'unknown error'}.` : data.message || 'Akun sudah ada.';
+        setPasswordNotice(data.temporaryPassword ? `Akun mitra siap. Kata sandi sementara (salin sekarang, tidak ditampilkan ulang): ${data.temporaryPassword}. ${delivery}` : delivery);
+      } else {
+        setNotice(status === 'under_review' ? 'Pengajuan ditandai sedang ditinjau.' : status === 'revision_required' ? 'Permintaan revisi telah disimpan.' : 'Pengajuan ditolak.');
       }
+      setDecisionModal(null);
+      setDecisionNote('');
+      setSelected(null);
       await Promise.all([load(), refreshAdminWorkspace()]);
-    } catch (actionError) {
-      setError(actionError instanceof Error ? actionError.message : 'Keputusan gagal.');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Keputusan gagal disimpan.');
+    } finally {
+      setBusy(false);
     }
-  }
+  };
 
-  async function saveManual(event: React.FormEvent) {
+  const saveManual = async (event: React.FormEvent) => {
     event.preventDefault();
     setError('');
     setNotice('');
     const data = new FormData();
-    Object.entries(form).forEach(([key, value]) => data.set(key, value));
+    Object.entries(form).forEach(([k, v]) => data.set(k, v));
     if (manualDocument) data.set('document', manualDocument);
     try {
-      const response = await fetch('/api/admin/partnership-applications', { method: 'POST', body: data });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || 'Gagal menyimpan pengajuan.');
+      const res = await fetch('/api/admin/partnership-applications', { method: 'POST', credentials: 'include', body: data });
+      const result = await res.json();
+      if (!res.ok) throw new Error(result.error || 'Gagal menyimpan pengajuan.');
       setManual(false);
       setManualDocument(null);
       setForm(emptyForm);
       setNotice('Pengajuan offline dicatat dan siap direview.');
       await Promise.all([load(), refreshAdminWorkspace()]);
-    } catch (actionError) {
-      setError(actionError instanceof Error ? actionError.message : 'Gagal menyimpan pengajuan.');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Gagal menyimpan pengajuan.');
     }
-  }
+  };
 
-  async function decideVolunteer(id: string, status: string) {
-    setError('');
-    setNotice('');
+  const decideVolunteer = async (id: string, status: string) => {
+    setError(''); setNotice('');
     try {
-      const response = await fetch('/api/admin/volunteer-registrations', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id, status, notes: notes[`v-${id}`] || '' }),
-      });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || 'Gagal menyimpan seleksi.');
+      const res = await fetch('/api/admin/volunteer-registrations', { method: 'PATCH', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, status, notes: notes[`v-${id}`] || '' }) });
+      const result = await res.json();
+      if (!res.ok) throw new Error(result.error || 'Gagal menyimpan seleksi.');
       setNotice('Hasil seleksi relawan tersimpan.');
       await Promise.all([load(), refreshAdminWorkspace()]);
-    } catch (actionError) {
-      setError(actionError instanceof Error ? actionError.message : 'Gagal menyimpan seleksi.');
-    }
-  }
+    } catch (e) { setError(e instanceof Error ? e.message : 'Gagal menyimpan seleksi.'); }
+  };
 
-  async function createPartnerAccount(partner: ApprovedPartner) {
-    setError('');
-    setNotice('');
-    setPasswordNotice('');
+  const createPartnerAccount = async (partner: ApprovedPartner) => {
+    setError(''); setNotice(''); setPasswordNotice('');
     try {
-      const response = await fetch(`/api/admin/partners/${encodeURIComponent(partner.id)}/account`, {
-        method: 'POST',
-      });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || 'Akun mitra gagal dibuat.');
-      setPasswordNotice(result.temporaryPassword
-        ? `Akun ${partner.name} siap. Kata sandi sementara (salin sekarang): ${result.temporaryPassword}`
-        : result.accountAlreadyExisted ? 'Akun mitra sudah ada dan tetap tertaut.' : 'Akun mitra tertaut.');
+      const res = await fetch(`/api/admin/partners/${encodeURIComponent(partner.id)}/account`, { method: 'POST', credentials: 'include' });
+      const result = await res.json();
+      if (!res.ok) throw new Error(result.error || 'Akun mitra gagal dibuat.');
+      setPasswordNotice(result.temporaryPassword ? `Akun ${partner.name} siap. Kata sandi sementara (salin sekarang): ${result.temporaryPassword}` : result.accountAlreadyExisted ? 'Akun mitra sudah ada dan tetap tertaut.' : 'Akun mitra tertaut.');
       await Promise.all([load(), refreshAdminWorkspace()]);
-    } catch (actionError) {
-      setError(actionError instanceof Error ? actionError.message : 'Akun mitra gagal dibuat.');
-    }
-  }
-
-  const statusCards = [
-    {
-      label: 'Menunggu verifikasi',
-      count: pendingApplications.length,
-      borderClass: 'border-amber-200 bg-amber-50',
-      labelClass: 'text-amber-800',
-      countClass: 'text-amber-900',
-    },
-    {
-      label: 'Mitra disetujui',
-      count: approvedApplications.length,
-      borderClass: 'border-emerald-200 bg-emerald-50',
-      labelClass: 'text-emerald-800',
-      countClass: 'text-emerald-900',
-    },
-    {
-      label: 'Pengajuan ditolak',
-      count: rejectedApplications.length,
-      borderClass: 'border-orange-200 bg-orange-50',
-      labelClass: 'text-orange-800',
-      countClass: 'text-orange-900',
-    },
-  ];
-  const partnerGroups: { id: PartnerGroup; label: string; count: number }[] = [
-    { id: 'pending', label: 'Pending / Belum disetujui', count: pendingApplications.length },
-    { id: 'approved', label: 'Sudah disetujui', count: approvedApplications.length },
-    { id: 'rejected', label: 'Ditolak', count: rejectedApplications.length },
-  ];
+    } catch (e) { setError(e instanceof Error ? e.message : 'Akun mitra gagal dibuat.'); }
+  };
 
   return (
-    <div className="mx-auto max-w-7xl px-4 pb-8 pt-0 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-7xl space-y-5 px-4 pb-8 pt-0 sm:px-6 lg:px-8">
       {(error || notice || passwordNotice) && (
-        <div
-          role={error ? 'alert' : 'status'}
-          className={`rounded-xl border p-3 text-sm ${
-            error ? 'border-rose-200 bg-rose-50 text-rose-800' : 'border-emerald-200 bg-emerald-50 text-emerald-800'
-          }`}
-        >
+        <div role={error ? 'alert' : 'status'} className={`rounded-xl border p-3 text-sm ${error ? 'border-rose-200 bg-rose-50 text-rose-800' : 'border-emerald-200 bg-emerald-50 text-emerald-800'}`}>
           {error || passwordNotice || notice}
         </div>
       )}
@@ -283,16 +249,8 @@ export function AdminIntakeReview() {
           { id: 'volunteers' as const, label: 'Seleksi Relawan' },
           { id: 'accounts' as const, label: 'Akun Mitra Disetujui' },
         ].map(item => (
-          <button
-            key={item.id}
-            type="button"
-            role="tab"
-            aria-selected={section === item.id}
-            onClick={() => setSection(item.id)}
-            className={`rounded-xl px-4 py-2.5 text-xs font-bold transition-colors ${
-              section === item.id ? 'bg-[#0B2238] text-white' : 'border border-slate-200 bg-white text-slate-600 hover:text-slate-900'
-            }`}
-          >
+          <button key={item.id} type="button" role="tab" aria-selected={section === item.id} onClick={() => setSection(item.id)}
+            className={`rounded-xl px-4 py-2.5 text-xs font-bold transition-colors ${section === item.id ? 'bg-[#0B2238] text-white' : 'border border-slate-200 bg-white text-slate-600 hover:text-slate-900'}`}>
             {item.label}
           </button>
         ))}
@@ -300,209 +258,88 @@ export function AdminIntakeReview() {
 
       {section === 'partnerships' && (
         <>
-          <section className="grid grid-cols-1 gap-3 sm:grid-cols-3" aria-label="Ringkasan status mitra">
-            {statusCards.map(card => (
-              <article
-                key={card.label}
-                className={`rounded-xl border p-4 ${card.borderClass}`}
-              >
-                <p className={`text-xs font-medium ${card.labelClass}`}>{card.label}</p>
-                <p className={`mt-1 text-2xl font-bold tabular-nums ${card.countClass}`}>
-                  {numberFormatter.format(card.count)}
-                </p>
-              </article>
-            ))}
-          </section>
-
-          <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
-            <div className="flex flex-wrap items-center justify-between gap-3">
+          <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs space-y-4">
+            <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
               <div className="relative min-w-[220px] flex-1">
-                <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-                <input
-                  type="search"
-                  value={searchQuery}
-                  onChange={event => setSearchQuery(event.target.value)}
-                  placeholder="Cari organisasi, sektor, atau PIC..."
-                  className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-3 text-xs focus:ring-2 focus:ring-blue-500"
-                />
+                <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden="true" />
+                <input type="search" value={searchQuery} onChange={e => setSearchQuery(e.target.value)} placeholder="Cari organisasi, PIC, sektor, atau lokasi..."
+                  aria-label="Cari pengajuan mitra" className="w-full rounded-lg border border-slate-300 bg-white py-2.5 pl-9 pr-3 text-sm focus:ring-2 focus:ring-blue-500" />
               </div>
-              <button
-                type="button"
-                onClick={() => setManual(open => !open)}
-                className="navy-button"
-              >
-                {manual ? 'Tutup formulir' : 'Tambah mitra offline'}
-              </button>
+              <div className="flex gap-2">
+                <Button variant="secondary" size="sm" onClick={() => void load()}><RefreshCw size={14} />Muat ulang</Button>
+                <button type="button" onClick={() => setManual(v => !v)} className="navy-button">{manual ? 'Tutup formulir' : 'Tambah mitra offline'}</button>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-2" role="tablist" aria-label="Filter status pengajuan">
+              {(['all', 'submitted', 'under_review', 'revision_required', 'approved', 'rejected'] as StatusFilter[]).map(s => (
+                <button key={s} type="button" role="tab" aria-selected={statusFilter === s} onClick={() => setStatusFilter(s)}
+                  className={`rounded-full px-3 py-2 text-xs font-semibold border transition-colors ${statusFilter === s ? 'bg-[#0B2238] text-white border-[#0B2238]' : 'bg-white text-slate-600 border-slate-200 hover:text-slate-900'}`}>
+                  {s === 'all' ? 'Semua' : statusLabels[s]} <span className="tabular-nums">({statusCounts[s]})</span>
+                </button>
+              ))}
             </div>
 
             {manual && (
-              <form onSubmit={saveManual} className="mt-5 grid gap-3 border-t border-slate-100 pt-5 md:grid-cols-2">
-                <label className="text-xs font-semibold">
-                  Jenis organisasi
-                  <select
-                    className={`${fieldClass} mt-1 w-full`}
-                    value={form.organization_type}
-                    onChange={event => setForm(current => ({ ...current, organization_type: event.target.value }))}
-                  >
-                    {[
-                      ['corporate', 'Perusahaan'],
-                      ['foundation', 'Yayasan'],
-                      ['community', 'Komunitas'],
-                      ['university', 'Perguruan tinggi'],
-                      ['school', 'Sekolah'],
-                    ].map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+              <form onSubmit={saveManual} className="grid gap-3 border-t border-slate-100 pt-4 md:grid-cols-2">
+                <label className="text-xs font-semibold">Jenis organisasi
+                  <select className={`${fieldClass} mt-1`} value={form.organization_type} onChange={e => setForm(c => ({ ...c, organization_type: e.target.value }))}>
+                    {[['corporate', 'Perusahaan'], ['foundation', 'Yayasan'], ['community', 'Komunitas'], ['university', 'Perguruan tinggi'], ['school', 'Sekolah']].map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                   </select>
                 </label>
-                {formFields.map(field => (
-                  <label key={field.key} className="text-xs font-semibold">
-                    {field.label}
-                    <input
-                      required={field.required}
-                      type={field.type || 'text'}
-                      className={`${fieldClass} mt-1 w-full`}
-                      value={form[field.key]}
-                      onChange={event => setForm(current => ({ ...current, [field.key]: event.target.value }))}
-                    />
+                {([
+                  ['organization_name', 'Nama organisasi', true], ['sector', 'Sektor', true], ['province', 'Provinsi', true], ['city', 'Kota/Kabupaten', true],
+                  ['address', 'Alamat', false], ['description', 'Profil singkat', false], ['website', 'Website', false, 'url'],
+                  ['pic_name', 'Nama PIC', true], ['pic_role', 'Jabatan PIC', true], ['pic_email', 'Email PIC', true, 'email'], ['pic_phone', 'WhatsApp PIC', true],
+                ] as [keyof typeof emptyForm, string, boolean, string?][]).map(([key, label, required, type]) => (
+                  <label key={key} className="text-xs font-semibold">{label}
+                    <input required={required} type={type || 'text'} className={`${fieldClass} mt-1`} value={form[key]} onChange={e => setForm(c => ({ ...c, [key]: e.target.value }))} />
                   </label>
                 ))}
-                <label className="text-xs font-semibold">
-                  Dokumen pendukung
-                  <input
-                    type="file"
-                    accept="application/pdf,image/jpeg,image/png"
-                    onChange={event => setManualDocument(event.target.files?.[0] || null)}
-                    className="mt-1 block w-full text-xs"
-                  />
+                <label className="text-xs font-semibold">Dokumen pendukung
+                  <input type="file" accept="application/pdf,image/jpeg,image/png" onChange={e => setManualDocument(e.target.files?.[0] || null)} className="mt-1 block w-full text-xs" />
                 </label>
-                <button type="submit" className="navy-button md:col-span-2">
-                  Simpan pengajuan offline
-                </button>
+                <button type="submit" className="navy-button md:col-span-2">Simpan pengajuan offline</button>
               </form>
             )}
           </section>
 
-          <div className="grid grid-cols-1 gap-2 rounded-xl border border-slate-200 bg-slate-100 p-1 sm:grid-cols-3" role="tablist" aria-label="Kelompok status mitra">
-            {partnerGroups.map(group => (
-              <button
-                key={group.id}
-                type="button"
-                role="tab"
-                aria-selected={partnerGroup === group.id}
-                onClick={() => setPartnerGroup(group.id)}
-                className={`rounded-lg px-3 py-2.5 text-xs font-semibold transition-colors ${
-                  partnerGroup === group.id ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                {group.label} <span className="ml-1 tabular-nums">({group.count})</span>
-              </button>
-            ))}
-          </div>
-
-          <section className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
+          <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
             {loading ? (
-              <p role="status" className="px-5 py-10 text-center text-xs text-slate-500">Memuat pengajuan mitra...</p>
-            ) : visibleApplications.length === 0 ? (
-              <p className="px-5 py-10 text-center text-xs text-slate-500">Tidak ada pengajuan mitra yang sesuai.</p>
-            ) : visibleApplications.map(application => (
-              <article key={application.id} className="space-y-3 p-4 sm:p-5">
-                <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="break-words text-sm font-bold text-slate-900">{application.organization_name}</h3>
-                      {application.is_offline && <span className="text-[11px] font-semibold text-violet-700">Offline</span>}
-                      <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-semibold text-slate-700">
-                        {application.status.replaceAll('_', ' ')}
-                      </span>
-                    </div>
-                    <p className="mt-1 text-xs text-slate-500">
-                      {application.sector} · {application.city}, {application.province}
-                    </p>
-                    <p className="mt-1 break-words text-xs text-slate-600">
-                      PIC: {application.pic_name} ({application.pic_role}) · {application.pic_email} · {application.pic_phone}
-                    </p>
-                  </div>
-                  <span className="shrink-0 text-[11px] text-slate-400">
-                    {new Date(application.created_at).toLocaleDateString('id-ID')}
-                  </span>
+              <div className="space-y-3 p-5" aria-label="Memuat pengajuan">{Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-20 w-full rounded-xl" />)}</div>
+            ) : error && apps.length === 0 ? (
+              <div className="p-5"><ErrorState title="Gagal memuat pengajuan" description={error} onRetry={() => void load()} /></div>
+            ) : filteredApplications.length === 0 ? (
+              <div className="p-5"><EmptyState icon={<FileText size={22} />} title="Tidak ada pengajuan" description="Tidak ada pengajuan mitra yang cocok dengan filter atau pencarian saat ini." action={<Button variant="secondary" size="sm" onClick={() => { setSearchQuery(''); setStatusFilter('all'); }}>Reset filter</Button>} /></div>
+            ) : (
+              <>
+                <div className="divide-y divide-slate-100">
+                  {pagedApplications.map(app => (
+                    <article key={app.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+                      <div className="min-w-0 space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h3 className="break-words text-sm font-bold text-slate-900">{app.organization_name}</h3>
+                          <Badge tone={statusTone[app.status] || 'neutral'}>{statusLabels[app.status] || app.status}</Badge>
+                          {app.is_offline && <Badge tone="blue">Offline</Badge>}
+                        </div>
+                        <p className="text-xs text-slate-500">{app.sector} · {app.city}, {app.province}</p>
+                        <p className="text-xs text-slate-500">PIC: {app.pic_name} · {formatDate(app.created_at)}</p>
+                      </div>
+                      <div className="flex shrink-0 gap-2">
+                        <Button variant="secondary" size="sm" onClick={() => { setSelected(app); setDecisionNote(app.review_notes || ''); }}><Eye size={14} />Detail</Button>
+                      </div>
+                    </article>
+                  ))}
                 </div>
-
-                {application.description && (
-                  <p className="whitespace-pre-wrap text-xs leading-relaxed text-slate-600">{application.description}</p>
-                )}
-                <p className="text-[11px] text-slate-500">
-                  Alamat: {application.address || '—'} · Website: {application.website || '—'} · Akun: {application.account_status}
-                </p>
-
-                {docs.filter(document => document.application_id === application.id || (application.partner_id && document.organization_id === application.partner_id)).length > 0 && (
-                  <div className="flex flex-wrap gap-2">
-                    {docs.filter(document => document.application_id === application.id || (application.partner_id && document.organization_id === application.partner_id)).map(document => (
-                      document.url ? (
-                        <a
-                          key={document.id}
-                          href={document.url}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-blue-700 hover:bg-slate-50"
-                        >
-                          Dokumen: {document.file_name}
-                        </a>
-                      ) : (
-                        <span key={document.id} className="rounded-lg border border-slate-200 px-3 py-2 text-xs text-slate-600">
-                          Dokumen: {document.file_name}
-                        </span>
-                      )
-                    ))}
+                <div className="flex items-center justify-between border-t border-slate-100 px-5 py-4 text-sm text-slate-600">
+                  <span>Menampilkan {(page - 1) * PAGE_SIZE + 1}-{Math.min(page * PAGE_SIZE, filteredApplications.length)} dari {numberFormatter.format(filteredApplications.length)}</span>
+                  <div className="flex gap-2">
+                    <Button variant="secondary" size="sm" disabled={page <= 1} onClick={() => setPage(p => Math.max(1, p - 1))}>Sebelumnya</Button>
+                    <Button variant="secondary" size="sm" disabled={page >= totalPages} onClick={() => setPage(p => Math.min(totalPages, p + 1))}>Berikutnya</Button>
                   </div>
-                )}
-
-                {application.review_notes && (
-                  <p className="rounded-lg border border-amber-100 bg-amber-50 p-3 text-xs text-amber-900">
-                    Catatan sebelumnya: {application.review_notes}
-                  </p>
-                )}
-
-                {application.status !== 'approved' && application.status !== 'rejected' && (
-                  <div className="space-y-2 border-t border-slate-100 pt-3">
-                    <textarea
-                      className={`${fieldClass} w-full`}
-                      placeholder="Catatan review, wajib untuk revisi atau penolakan"
-                      value={notes[application.id] ?? application.review_notes ?? ''}
-                      onChange={event => setNotes(current => ({ ...current, [application.id]: event.target.value }))}
-                    />
-                    <div className="flex flex-wrap gap-2">
-                      <button
-                        type="button"
-                        onClick={() => void decide(application.id, 'under_review', notes[application.id] ?? '')}
-                        className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50"
-                      >
-                        Tandai ditinjau
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => void decide(application.id, 'revision_required', notes[application.id] ?? '')}
-                        className="rounded-lg border border-amber-300 px-3 py-2 text-xs font-bold text-amber-800 hover:bg-amber-50"
-                      >
-                        Minta revisi
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => void decide(application.id, 'rejected', notes[application.id] ?? '')}
-                        className="rounded-lg border border-rose-200 px-3 py-2 text-xs font-bold text-rose-700 hover:bg-rose-50"
-                      >
-                        Tolak
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => void decide(application.id, 'approved', notes[application.id] ?? '')}
-                        className="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-800"
-                      >
-                        Setujui &amp; buat akun
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </article>
-            ))}
+                </div>
+              </>
+            )}
           </section>
         </>
       )}
@@ -511,57 +348,28 @@ export function AdminIntakeReview() {
         <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
           <div className="border-b border-slate-100 p-4 sm:p-5">
             <h2 className="text-base font-bold text-slate-900">Seleksi Relawan</h2>
-            <p className="mt-1 text-xs text-slate-500">
-              Relawan tidak mendapat akun portal saat ini; admin dapat mengirim follow-up melalui menu follow-up.
-            </p>
+            <p className="mt-1 text-xs text-slate-500">Relawan tidak mendapat akun portal saat ini; admin dapat mengirim follow-up melalui menu follow-up.</p>
           </div>
-          {loading ? (
-            <p role="status" className="p-5 text-center text-xs text-slate-500">Memuat pendaftaran relawan...</p>
-          ) : volunteers.length === 0 ? (
-            <p className="p-5 text-center text-xs text-slate-500">Belum ada pendaftar relawan.</p>
-          ) : (
-            <div className="divide-y divide-slate-100">
-              {volunteers.map(volunteer => (
-                <article key={volunteer.id} className="space-y-3 p-4 sm:p-5">
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div>
-                      <h3 className="text-sm font-bold text-slate-900">{volunteer.full_name}</h3>
-                      <p className="mt-1 text-xs text-slate-500">
-                        {volunteer.email} · {volunteer.phone} · {volunteer.city}, {volunteer.province}
-                      </p>
-                    </div>
-                    <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-semibold text-slate-700">
-                      {volunteer.status.replaceAll('_', ' ')}
-                    </span>
+          {loading ? <p role="status" className="p-5 text-center text-xs text-slate-500">Memuat pendaftaran relawan...</p>
+            : volunteers.length === 0 ? <p className="p-5 text-center text-xs text-slate-500">Belum ada pendaftar relawan.</p>
+            : <div className="divide-y divide-slate-100">{volunteers.map(volunteer => (
+              <article key={volunteer.id} className="space-y-3 p-4 sm:p-5">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <h3 className="text-sm font-bold text-slate-900">{volunteer.full_name}</h3>
+                    <p className="mt-1 text-xs text-slate-500">{volunteer.email} · {volunteer.phone} · {volunteer.city}, {volunteer.province}</p>
                   </div>
-                  <p className="whitespace-pre-wrap text-xs leading-relaxed text-slate-600">{volunteer.motivation}</p>
-                  <textarea
-                    className={`${fieldClass} w-full`}
-                    placeholder="Catatan seleksi"
-                    value={notes[`v-${volunteer.id}`] ?? volunteer.review_notes ?? ''}
-                    onChange={event => setNotes(current => ({ ...current, [`v-${volunteer.id}`]: event.target.value }))}
-                  />
-                  <div className="flex flex-wrap gap-2">
-                    {[
-                      ['under_review', 'Tinjau'],
-                      ['revision_required', 'Minta informasi'],
-                      ['selected', 'Pilih'],
-                      ['rejected', 'Tolak'],
-                    ].map(([status, label]) => (
-                      <button
-                        key={status}
-                        type="button"
-                        onClick={() => void decideVolunteer(volunteer.id, status)}
-                        className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50"
-                      >
-                        {label}
-                      </button>
-                    ))}
-                  </div>
-                </article>
-              ))}
-            </div>
-          )}
+                  <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-semibold text-slate-700">{volunteer.status.replaceAll('_', ' ')}</span>
+                </div>
+                <p className="whitespace-pre-wrap text-xs leading-relaxed text-slate-600">{volunteer.motivation}</p>
+                <textarea className={fieldClass} placeholder="Catatan seleksi" value={notes[`v-${volunteer.id}`] ?? volunteer.review_notes ?? ''} onChange={e => setNotes(c => ({ ...c, [`v-${volunteer.id}`]: e.target.value }))} />
+                <div className="flex flex-wrap gap-2">
+                  {[['under_review', 'Tinjau'], ['revision_required', 'Minta informasi'], ['selected', 'Pilih'], ['rejected', 'Tolak']].map(([status, label]) => (
+                    <button key={status} type="button" onClick={() => void decideVolunteer(volunteer.id, status)} className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50">{label}</button>
+                  ))}
+                </div>
+              </article>
+            ))}</div>}
         </section>
       )}
 
@@ -571,29 +379,117 @@ export function AdminIntakeReview() {
             <h2 className="text-base font-bold text-slate-900">Akun Mitra Disetujui</h2>
             <p className="mt-1 text-xs text-slate-500">Buat atau tautkan akun portal untuk organisasi yang telah disetujui.</p>
           </div>
-          {approvedPartners.length === 0 ? (
-            <p className="p-5 text-center text-xs text-slate-500">Belum ada mitra disetujui.</p>
-          ) : (
-            <div className="divide-y divide-slate-100">
-              {approvedPartners.map(partner => (
-                <article key={partner.id} className="flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-center sm:p-5">
-                  <div>
-                    <h3 className="text-sm font-bold text-slate-900">{partner.name}</h3>
-                    <p className="mt-1 text-xs text-slate-500">{partner.pic_name} · {partner.pic_email} · {partner.pic_phone}</p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => void createPartnerAccount(partner)}
-                    className="rounded-lg border border-[#5C80B6]/30 px-3 py-2 text-xs font-bold text-[#42699e] transition-colors hover:bg-[#5C80B6]/10"
-                  >
-                    Buat / tautkan akun
-                  </button>
-                </article>
-              ))}
-            </div>
-          )}
+          {approvedPartners.length === 0 ? <p className="p-5 text-center text-xs text-slate-500">Belum ada mitra disetujui.</p>
+            : <div className="divide-y divide-slate-100">{approvedPartners.map(partner => (
+              <article key={partner.id} className="flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-center sm:p-5">
+                <div><h3 className="text-sm font-bold text-slate-900">{partner.name}</h3><p className="mt-1 text-xs text-slate-500">{partner.pic_name} · {partner.pic_email} · {partner.pic_phone}</p></div>
+                <button type="button" onClick={() => void createPartnerAccount(partner)} className="rounded-lg border border-[#5C80B6]/30 px-3 py-2 text-xs font-bold text-[#42699e] transition-colors hover:bg-[#5C80B6]/10">Buat / tautkan akun</button>
+              </article>
+            ))}</div>}
         </section>
       )}
+
+      <Modal isOpen={!!selected} onClose={() => setSelected(null)} title={selected?.organization_name || 'Detail Pengajuan'} subtitle="Detail pengajuan kemitraan" maxWidth="4xl">
+        {selected && (
+          <div className="space-y-5">
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge tone={statusTone[selected.status] || 'neutral'}>{statusLabels[selected.status] || selected.status}</Badge>
+              {selected.is_offline && <Badge tone="blue">Offline</Badge>}
+              <span className="text-xs text-slate-500">Diajukan {formatDate(selected.created_at)}</span>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2 text-sm">
+              <Info label="Jenis organisasi" value={selected.organization_type} />
+              <Info label="Sektor" value={selected.sector} />
+              <Info label="Lokasi" value={`${selected.city}, ${selected.province}`} />
+              <Info label="Website" value={selected.website || '-'} />
+              <div className="sm:col-span-2"><Info label="Alamat" value={selected.address || '-'} /></div>
+              <div className="sm:col-span-2"><Info label="Profil singkat" value={selected.description || '-'} /></div>
+            </div>
+
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+              <h4 className="text-sm font-bold text-slate-900 mb-3 flex items-center gap-2"><ShieldCheck size={16} className="text-blue-600" />Kontak PIC</h4>
+              <div className="grid gap-3 sm:grid-cols-2 text-sm">
+                <Info label="Nama" value={selected.pic_name} />
+                <Info label="Jabatan" value={selected.pic_role} />
+                <Info label="Email" value={selected.pic_email} />
+                <Info label="Telepon/WhatsApp" value={selected.pic_phone} />
+              </div>
+            </div>
+
+            <div>
+              <h4 className="text-sm font-bold text-slate-900 mb-3">Dokumen</h4>
+              {docsFor(selected).length === 0 ? <p className="text-sm text-slate-500">Tidak ada dokumen terlampir.</p> : (
+                <div className="space-y-2">
+                  {docsFor(selected).map(doc => (
+                    <div key={doc.id} className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 p-3">
+                      <div className="min-w-0 flex items-center gap-2 text-sm text-slate-700"><FileText size={16} className="shrink-0 text-slate-400" /><span className="truncate">{doc.file_name}</span></div>
+                      <Button variant="secondary" size="sm" disabled={docBusyId === doc.id} onClick={() => void openSignedDoc(selected, doc)}><Download size={14} />{docBusyId === doc.id ? 'Memuat...' : 'Unduh'}</Button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {selected.review_notes && (
+              <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+                <p className="font-semibold mb-1">Catatan keputusan sebelumnya</p>
+                <p className="whitespace-pre-wrap">{selected.review_notes}</p>
+              </div>
+            )}
+
+            <div className="rounded-xl border border-slate-200 p-4 text-sm text-slate-600">
+              <p><span className="font-semibold text-slate-800">Status akun:</span> {selected.account_status}</p>
+              {selected.reviewed_at && <p className="mt-1"><span className="font-semibold text-slate-800">Terakhir ditinjau:</span> {formatDate(selected.reviewed_at)}</p>}
+            </div>
+
+            {selected.status !== 'approved' && selected.status !== 'rejected' && (
+              <div className="flex flex-wrap gap-2 border-t border-slate-100 pt-4">
+                <Button variant="secondary" size="sm" onClick={() => { setDecisionModal({ app: selected, status: 'under_review' }); setDecisionNote(selected.review_notes || ''); }}>Tandai ditinjau</Button>
+                <Button variant="secondary" size="sm" onClick={() => { setDecisionModal({ app: selected, status: 'revision_required' }); setDecisionNote(selected.review_notes || ''); }}><RefreshCw size={14} />Minta revisi</Button>
+                <Button variant="danger" size="sm" onClick={() => { setDecisionModal({ app: selected, status: 'rejected' }); setDecisionNote(selected.review_notes || ''); }}><XCircle size={14} />Tolak</Button>
+                <Button variant="primary" size="sm" className="!bg-emerald-700 hover:!bg-emerald-800 !border-emerald-700" onClick={() => { setDecisionModal({ app: selected, status: 'approved' }); setDecisionNote(selected.review_notes || ''); }}><ShieldCheck size={14} />Setujui & buat akun</Button>
+              </div>
+            )}
+          </div>
+        )}
+      </Modal>
+
+      <Modal isOpen={!!decisionModal} onClose={() => !busy && setDecisionModal(null)} title={decisionModal ? decisionTitle(decisionModal.status) : 'Konfirmasi'} subtitle={decisionModal?.app.organization_name} maxWidth="lg">
+        {decisionModal && (
+          <div className="space-y-4">
+            <p className="text-sm text-slate-600">{decisionDescription(decisionModal.status)}</p>
+            <label className="block text-sm font-semibold text-slate-800">
+              {decisionModal.status === 'revision_required' ? 'Catatan revisi (wajib)' : decisionModal.status === 'rejected' ? 'Alasan penolakan (wajib)' : 'Catatan (opsional)'}
+              <textarea className={`${fieldClass} mt-1 min-h-[110px]`} value={decisionNote} onChange={e => setDecisionNote(e.target.value)} placeholder={decisionModal.status === 'under_review' ? 'Catatan internal opsional...' : 'Tuliskan catatan yang jelas untuk calon mitra...'} />
+            </label>
+            <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
+              <Button variant="secondary" size="sm" disabled={busy} onClick={() => setDecisionModal(null)}>Batal</Button>
+              <Button variant={decisionModal.status === 'rejected' ? 'danger' : 'primary'} size="sm" disabled={busy} className={decisionModal.status === 'approved' ? '!bg-emerald-700 hover:!bg-emerald-800 !border-emerald-700' : ''} onClick={() => void submitDecision()}>
+                {busy ? 'Menyimpan...' : 'Konfirmasi'}
+              </Button>
+            </div>
+          </div>
+        )}
+      </Modal>
     </div>
   );
+}
+
+function Info({ label, value }: { label: string; value: string }) {
+  return <div><p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{label}</p><p className="mt-1 text-sm text-slate-800 whitespace-pre-wrap break-words">{value}</p></div>;
+}
+
+function decisionTitle(status: string) {
+  if (status === 'approved') return 'Setujui pengajuan mitra';
+  if (status === 'revision_required') return 'Minta revisi pengajuan';
+  if (status === 'rejected') return 'Tolak pengajuan';
+  return 'Tandai sedang ditinjau';
+}
+
+function decisionDescription(status: string) {
+  if (status === 'approved') return 'Aksi ini akan menyetujui pengajuan, membuat/menautkan akun mitra, dan mencoba mengirim kredensial sementara. Aksi dicatat di audit log.';
+  if (status === 'revision_required') return 'Calon mitra akan diminta memperbaiki pengajuan. Catatan revisi wajib diisi dan dicatat di audit log.';
+  if (status === 'rejected') return 'Pengajuan akan ditolak. Alasan penolakan wajib diisi dan dicatat di audit log.';
+  return 'Pengajuan akan ditandai sebagai dalam peninjauan.';
 }
