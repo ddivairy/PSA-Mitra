@@ -86,6 +86,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [adminWorkspaceLoading, setAdminWorkspaceLoading] = useState(false);
   const [adminWorkspaceReady, setAdminWorkspaceReady] = useState(false);
+  const adminWorkspaceReadyRef = useRef(false);
   const [adminWorkspaceError, setAdminWorkspaceError] = useState('');
   const [partnerWorkspaceLoading, setPartnerWorkspaceLoading] = useState(false);
   const [partnerWorkspaceError, setPartnerWorkspaceError] = useState('');
@@ -94,7 +95,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const refreshAdminWorkspace = useCallback(async () => {
     setAdminWorkspaceLoading(true);
-    setAdminWorkspaceReady(false);
+    if (!adminWorkspaceReadyRef.current) setAdminWorkspaceReady(false);
     setAdminWorkspaceError('');
     try {
       const response = await fetch('/api/admin/workspace', { cache: 'no-store' });
@@ -117,6 +118,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     } finally {
       setAdminWorkspaceLoading(false);
       setAdminWorkspaceReady(true);
+      adminWorkspaceReadyRef.current = true;
     }
   }, []);
 

@@ -44,16 +44,14 @@ function mapSessionProfile(profile: any): { user: User; organization?: PartnerOr
 export default function WorkspaceApp() {
   const router = useRouter();
   const pathname = usePathname();
-  const { role, setRole, logoutToPublic, setAuthenticatedUser, adminWorkspaceLoading, partnerWorkspaceLoading } = useApp();
+  const { role, setRole, logoutToPublic, setAuthenticatedUser } = useApp();
   const volunteerPortalEnabled = process.env.NEXT_PUBLIC_PORTAL_VOLUNTEER_ENABLED === 'true';
   const [authChecked, setAuthChecked] = useState(false);
 
   const workspaceRole = role === 'super_admin' ? 'admin' : role;
   const routeTab = tabFromPath(pathname);
   const activeTab = routeTab ?? defaultTabForRole(workspaceRole) ?? 'vol-dashboard';
-  const workspaceLoading = !authChecked
-    || (workspaceRole === 'admin' && adminWorkspaceLoading)
-    || (workspaceRole === 'partner' && partnerWorkspaceLoading);
+  const workspaceLoading = !authChecked;
 
   const navigatePortal = useCallback((tab: string) => {
     if (!volunteerPortalEnabled && tab.startsWith('vol-')) {

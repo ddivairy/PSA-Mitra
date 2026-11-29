@@ -20,6 +20,7 @@ import {
   ImageIcon
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { dashboardTabForRole } from '../../lib/public-navigation';
 const psaLogo = '/images/2D PSA LOGO.png';
 
 interface PortalNavItem {
@@ -55,29 +56,14 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({
     partners,
     applications,
     programs,
-    adminWorkspaceLoading,
     adminWorkspaceReady,
     adminWorkspaceError,
   } = useApp();
 
   const [topSearchQuery, setTopSearchQuery] = useState('');
-  const [railExpanded, setRailExpanded] = useState(false);
   const [showNotifPopover, setShowNotifPopover] = useState(false);
   const railRef = useRef<HTMLElement>(null);
 
-  useEffect(() => {
-    const closeOnOutsideClick = (event: MouseEvent | TouchEvent) => {
-      if (railExpanded && railRef.current && !railRef.current.contains(event.target as Node)) setRailExpanded(false);
-    };
-    document.addEventListener('mousedown', closeOnOutsideClick);
-    document.addEventListener('touchstart', closeOnOutsideClick);
-    return () => {
-      document.removeEventListener('mousedown', closeOnOutsideClick);
-      document.removeEventListener('touchstart', closeOnOutsideClick);
-    };
-  }, [railExpanded]);
-
-  useEffect(() => setRailExpanded(false), [currentTab]);
   useEffect(() => setShowNotifPopover(false), [currentTab]);
 
   const pendingPartnerships = partners.filter(p => ['submitted', 'under_review', 'revision_required'].includes(p.status)).length;
@@ -115,6 +101,7 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({
 
   const userName = currentUser?.name ? currentUser.name.split(' ')[0] : 'Pengguna';
   const userInitial = userName.charAt(0).toUpperCase();
+  const dashboardTab = dashboardTabForRole(role);
 
   const currentOrg = partners.find(partner => partner.id === currentUser?.orgId) || partners[0];
   const orgPrograms = programs.filter(program => program.partnerId === currentOrg?.id);
@@ -167,33 +154,34 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({
         ========================================================================
         AUTHENTIC SIDE RAIL NAVIGATION (from style.html)
         - .side-rail with curved organic border: 0 42px 60px 0 / 0 16% 23% 0
-        - expands to 256px on hover/focus-within or via tap toggle on mobile
+        - expands to 256px on hover/focus-within
         - visible on both mobile and desktop
         ========================================================================
       */}
       <aside
         ref={railRef}
-        className={`side-rail ${railExpanded ? 'expanded' : ''}`}
+        className="side-rail"
         aria-label="Main navigation"
         onMouseLeave={() => {
           if (document.activeElement instanceof HTMLElement && railRef.current?.contains(document.activeElement)) document.activeElement.blur();
         }}
       >
-        <div
+        <button
+          type="button"
           className="rail-brand cursor-pointer select-none"
-          onClick={() => setRailExpanded(expanded => !expanded)}
-          title={railExpanded ? 'Ciutkan Menu' : 'Perluas Menu'}
-          role="button"
-          tabIndex={0}
-          onKeyDown={event => {
-            if (event.key === 'Enter' || event.key === ' ') setRailExpanded(expanded => !expanded);
+          onClick={(e) => {
+            (e.currentTarget as HTMLElement).blur();
+            if (dashboardTab) onNavigate(dashboardTab);
+            else onGoToPublic();
           }}
+          title="Ke Dashboard"
+          aria-label="Ke Dashboard"
         >
           <img src={psaLogo} alt="Logo PSA" className="h-[34px] w-[34px] shrink-0 object-contain" />
           <div className="flex flex-1 overflow-hidden">
             <span className="brand-name font-black tracking-wider text-sm">PORTAL PSA</span>
           </div>
-        </div>
+        </button>
 
         <nav className="rail-nav" aria-label="Dashboard sections">
           {navItems.map((item) => {
@@ -206,7 +194,6 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({
                 type="button"
                 onClick={(e) => {
                   (e.currentTarget as HTMLElement).blur();
-                  setRailExpanded(false);
                   onNavigate(item.id);
                 }}
                 className={`rail-link ${isActive ? 'active' : ''}`}
@@ -234,7 +221,6 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({
               type="button"
               onClick={(e) => {
                 (e.currentTarget as HTMLElement).blur();
-                setRailExpanded(false);
                 onGoToPublic();
               }}
               className="rail-link text-slate-300 hover:text-white"
@@ -250,7 +236,6 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({
               type="button"
               onClick={(e) => {
                 (e.currentTarget as HTMLElement).blur();
-                setRailExpanded(false);
                 onLogout();
               }}
               className="rail-link text-[#E85D75] hover:bg-[#E85D75]/20"
@@ -264,10 +249,6 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({
           </div>
         </nav>
       </aside>
-
-      {railExpanded && (
-        <div className="fixed inset-0 z-40 bg-[#0B2238]/30 backdrop-blur-[1px]" onClick={() => setRailExpanded(false)} aria-hidden="true" />
-      )}
 
       {/* 
         ========================================================================
@@ -354,14 +335,12 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({
 
         {/* Main Content Area */}
         <main className={`dashboard-main ${role === 'partner' ? 'partner-dashboard-main' : 'pt-2'} ${role === 'admin' ? 'admin-dashboard-main' : ''}`}>
-          {currentTab.endsWith('dashboard') && !(role === 'admin' && (adminWorkspaceLoading || !adminWorkspaceReady || adminWorkspaceError)) && (
+          {currentTab.endsWith('dashboard') && !(role === 'admin' && (!adminWorkspaceReady || adminWorkspaceError)) && (
             <section className="kpi-grid" aria-label="Ringkasan metrik">
               {kpis.map(kpi => <article className="kpi-card" key={kpi.label}><span>{kpi.value}</span><p>{kpi.label}</p></article>)}
             </section>
           )}
-          {role === 'admin' && (adminWorkspaceLoading || !adminWorkspaceReady) ? (
-            <div role="status" className="m-4 rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-600">Memuat data admin dari Supabase...</div>
-          ) : role === 'admin' && adminWorkspaceError ? (
+          {role === 'admin' && adminWorkspaceError ? (
             <div role="alert" className="m-4 rounded-xl border border-rose-200 bg-rose-50 p-6 text-sm text-rose-800">{adminWorkspaceError}</div>
           ) : children}
         </main>

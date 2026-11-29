@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   PORTAL_PATHS,
+  dashboardTabForRole,
   defaultTabForRole,
   pathForTab,
   portalTabReducer,
@@ -49,4 +50,12 @@ test('default tab per role mengarah ke dashboard yang benar', () => {
   assert.equal(defaultTabForRole('partner'), 'part-dashboard');
   assert.equal(defaultTabForRole('volunteer'), 'vol-dashboard');
   assert.equal(defaultTabForRole('public'), null);
+});
+
+test('target brand Portal PSA adalah dashboard utama per role', () => {
+  assert.equal(dashboardTabForRole('admin'), 'admin-dashboard');
+  assert.equal(dashboardTabForRole('super_admin'), 'admin-dashboard');
+  assert.equal(dashboardTabForRole('partner'), 'part-dashboard');
+  assert.equal(dashboardTabForRole('volunteer'), 'vol-dashboard');
+  assert.equal(dashboardTabForRole('public'), null);
 });
