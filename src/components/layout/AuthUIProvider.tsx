@@ -38,7 +38,7 @@ export function AuthUIProvider({ children }: { children: React.ReactNode }) {
     if (authQuery !== 'login' && authQuery !== 'recovery' && authQuery !== 'force_password') return;
     setMode(authQuery === 'recovery' ? 'recovery_password' : authQuery === 'force_password' ? 'force_password' : 'login');
     setIsOpen(true);
-    router.replace(pathname);
+    router.replace(window.location.pathname);
   }, [pathname, router]);
 
   useEffect(() => {

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import {
   User,
   UserRole,
@@ -212,21 +212,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // Derived current user
   const currentUser = users.find(u => u.id === currentUserId) || null;
 
-  const setRole = (newRole: UserRole) => {
+  const usersRef = useRef(users);
+  useEffect(() => { usersRef.current = users; }, [users]);
+
+  const setRole = useCallback((newRole: UserRole) => {
     setRoleState(newRole);
     if (newRole === 'public') {
       setCurrentUserId(null);
-    } else if (newRole === 'volunteer') {
-      const vol = users.find(u => u.role === 'volunteer');
-      if (vol) setCurrentUserId(vol.id);
-    } else if (newRole === 'partner') {
-      const part = users.find(u => u.role === 'partner');
-      if (part) setCurrentUserId(part.id);
-    } else if (newRole === 'admin') {
-      const adm = users.find(u => u.role === 'admin');
-      if (adm) setCurrentUserId(adm.id);
+      return;
     }
-  };
+    const match = usersRef.current.find(u => u.role === newRole);
+    if (match) setCurrentUserId(match.id);
+  }, []);
 
   const setAuthenticatedUser = useCallback((user: User, organization?: PartnerOrganization) => {
     setUsers(previous => user.role === 'partner' ? [user] : [user, ...previous.filter(existing => existing.id !== user.id)]);

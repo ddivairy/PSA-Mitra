@@ -22,49 +22,48 @@ export function isPublicNavActive(pathname: string, href: string) {
   return pathname === href;
 }
 
-export const PORTAL_PATHS: Record<string, string> = {
-  'vol-dashboard': '/relawan/dashboard',
-  'vol-applications': '/relawan/aplikasi',
-  'vol-profile': '/relawan/profil',
-  'public-programs': '/relawan/program',
-  'part-dashboard': '/mitra/dashboard',
-  'part-programs': '/mitra/program',
-  'part-participants': '/mitra/relawan',
-  'part-analytics': '/mitra/analitik',
-  'part-organization': '/mitra/organisasi',
-  'part-settings': '/mitra/pengaturan-akun',
-  'admin-overview': '/admin/overview',
-  'admin-dashboard': '/admin/dashboard',
-  'admin-partnerships': '/admin/verifikasi-mitra',
-  'admin-proposals': '/admin/program',
-  'admin-applications': '/admin/seleksi-relawan',
-  'admin-analytics': '/admin/analitik',
-  'admin-users-activity': '/admin/users-activity',
-  'admin-email-followups': '/admin/email-followups',
-  'admin-banners': '/admin/banner',
-};
+import {
+  PORTAL_PATHS as portalPaths,
+  WORKSPACE_PREFIXES as workspacePrefixes,
+  isWorkspacePath as isWorkspacePathInternal,
+  tabFromPath as tabFromPathInternal,
+  pathForTab as pathForTabInternal,
+  defaultTabForRole as defaultTabForRoleInternal,
+  dashboardTabForRole as dashboardTabForRoleInternal,
+  portalTabReducer as portalTabReducerInternal,
+  type PortalTabAction,
+  type PortalTabState,
+} from './portal-tabs.mjs';
 
-export const WORKSPACE_PREFIXES = ['/admin', '/mitra', '/relawan'] as const;
+export const PORTAL_PATHS = portalPaths;
+export const WORKSPACE_PREFIXES = workspacePrefixes;
 
 export function isWorkspacePath(path: string) {
-  return WORKSPACE_PREFIXES.some(prefix => path === prefix || path.startsWith(`${prefix}/`));
+  return isWorkspacePathInternal(path);
 }
 
 export function tabFromPath(path: string) {
-  if (path === '/admin/proposal') return 'admin-proposals';
-  if (path === '/admin/audit') return 'admin-users-activity';
-  return Object.entries(PORTAL_PATHS).find(([, value]) => value === path)?.[0];
+  return tabFromPathInternal(path);
+}
+
+export function pathForTab(tab: string) {
+  return pathForTabInternal(tab);
+}
+
+export function defaultTabForRole(role: string) {
+  return defaultTabForRoleInternal(role);
 }
 
 export function dashboardTabForRole(role: string) {
-  if (role === 'volunteer') return 'vol-dashboard';
-  if (role === 'partner') return 'part-dashboard';
-  if (role === 'admin' || role === 'super_admin') return 'admin-dashboard';
-  return null;
+  return dashboardTabForRoleInternal(role);
+}
+
+export function portalTabReducer(state: PortalTabState, action: PortalTabAction) {
+  return portalTabReducerInternal(state, action);
 }
 
 export function getPostLoginRedirect(role: string) {
   if (role === 'magang' || role === 'staf_internal') return '/hub';
-  const tab = dashboardTabForRole(role);
-  return tab ? PORTAL_PATHS[tab] : '/';
+  const tab = dashboardTabForRoleInternal(role);
+  return tab ? portalPaths[tab] : '/';
 }
