@@ -54,7 +54,7 @@ interface AppContextType {
   withdrawApplication: (applicationId: string) => void;
 
   // Partner actions
-  updatePartnerOrg: (orgId: string, data: Partial<PartnerOrganization>, resubmit?: boolean) => Promise<{ success:boolean; message?:string }>;
+  updatePartnerOrg: (orgId: string, data: Partial<PartnerOrganization>, resubmit?: boolean) => Promise<{ success:boolean; message?:string; pendingCriticalChanges?: Record<string, string> }>;
   updatePartnerDocumentVerification: (orgId: string, documentId: string, status: NonNullable<PartnerOrganization['documents'][number]['verificationStatus']>) => boolean;
   submitPartnershipApplication: (orgId: string) => void;
   resubmitPartnershipApplication: (orgId: string, updatedFields?: Partial<PartnerOrganization>) => void;
@@ -482,8 +482,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const response = await fetch('/api/partner/organization',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
     const result = await response.json();
     if (!response.ok) return {success:false,message:result.error||'Profil organisasi gagal disimpan.'};
-    setPartners(prev=>prev.map(org=>org.id===orgId?{...org,...data,...(resubmit?{status:'submitted' as const,reviewNotes:undefined}: {})}:org));
-    return {success:true};
+    const nextOrg = result.organization;
+    if (nextOrg) {
+      setPartners(prev=>prev.map(org=>org.id===orgId?{...org,...nextOrg,...(resubmit?{status:'submitted' as const,reviewNotes:undefined}:{})}:org));
+    } else {
+      setPartners(prev=>prev.map(org=>org.id===orgId?{...org,...data,...(resubmit?{status:'submitted' as const,reviewNotes:undefined}:{})}:org));
+    }
+    return {success:true, pendingCriticalChanges: result.pendingCriticalChanges || {}};
   };
 
   const updatePartnerDocumentVerification = (

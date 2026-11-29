@@ -89,32 +89,33 @@ export const PartnerDashboard: React.FC<PartnerDashboardProps> = ({ onNavigate }
         }
       />
 
-      {/* Partnership Status Alert Banner */}
       {currentOrg && (
-        <div>
-          {currentOrg.status === 'approved' ? (
-            <div className="p-4 bg-emerald-50/80 border border-emerald-200 rounded-2xl flex items-center justify-between gap-4">
-              <div className="flex items-center gap-3">
-                <CheckCircle2 size={18} className="text-emerald-600 shrink-0" />
-                <div>
-                  <p className="text-xs font-bold text-emerald-900">Kemitraan Organisasi Terverifikasi PSA</p>
-                  <p className="text-xs text-emerald-700">Organisasi Anda telah disetujui untuk mengajukan program dan menerima pendaftaran relawan setelah program dipublikasikan Admin PSA.</p>
-                </div>
+        <div className={`rounded-2xl border p-4 ${
+          currentOrg.status === 'approved' ? 'bg-emerald-50/80 border-emerald-200' :
+          currentOrg.status === 'revision_required' ? 'bg-amber-50 border-amber-200' :
+          currentOrg.status === 'rejected' ? 'bg-rose-50 border-rose-200' : 'bg-[#5C80B6]/5 border-[#5C80B6]/20'
+        }`}>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div className="flex items-start gap-3">
+              {currentOrg.status === 'approved' ? <CheckCircle2 size={18} className="mt-0.5 shrink-0 text-emerald-600" /> : <Clock size={18} className="mt-0.5 shrink-0 text-[#5C80B6]" />}
+              <div className="space-y-1">
+                <p className="text-sm font-bold text-[#0B2238]">
+                  {currentOrg.status === 'approved' ? 'Kemitraan Organisasi Terverifikasi PSA'
+                    : currentOrg.status === 'revision_required' ? 'Pengajuan Kemitraan Perlu Revisi'
+                    : currentOrg.status === 'rejected' ? 'Pengajuan Kemitraan Ditolak'
+                    : 'Pengajuan Kemitraan Sedang Diproses'}
+                </p>
+                <p className="text-xs text-slate-600">
+                  {currentOrg.status === 'approved' ? 'Organisasi dapat mengajukan program dan menerima pendaftar setelah program dipublikasikan Admin PSA.'
+                    : currentOrg.status === 'revision_required' ? 'Periksa catatan admin, perbaiki profil/dokumen, lalu kirim ulang.'
+                    : currentOrg.status === 'rejected' ? 'Pengajuan tidak dapat dilanjutkan. Hubungi admin PSA untuk informasi lebih lanjut.'
+                    : 'Tim admin PSA sedang meninjau kelengkapan dokumen dan profil organisasi Anda.'}
+                </p>
+                {currentOrg.reviewNotes && <p className="text-xs text-slate-700 whitespace-pre-wrap"><span className="font-semibold">Catatan admin:</span> {currentOrg.reviewNotes}</p>}
               </div>
-              <StatusBadge status="approved" size="sm" />
             </div>
-          ) : (
-            <div className="p-4 bg-[#5C80B6]/5 border border-[#5C80B6]/20 rounded-2xl flex items-center justify-between gap-4">
-              <div className="flex items-center gap-3">
-                <Clock size={18} className="text-[#5C80B6] shrink-0" />
-                <div>
-                  <p className="text-xs font-bold text-[#0B2238]">Pengajuan Kemitraan Dalam Tahap Review</p>
-                  <p className="text-xs text-[#5C80B6]">Tim admin PSA sedang memeriksa kelengkapan dokumen organisasi Anda (SLA estimasi 1-2 hari kerja).</p>
-                </div>
-              </div>
-              <StatusBadge status={currentOrg.status} size="sm" />
-            </div>
-          )}
+            <div className="shrink-0"><StatusBadge status={currentOrg.status} size="sm" /></div>
+          </div>
         </div>
       )}
 
@@ -173,13 +174,17 @@ export const PartnerDashboard: React.FC<PartnerDashboardProps> = ({ onNavigate }
                       className="p-4 rounded-2xl bg-slate-50/70 border border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50 transition-colors"
                     >
                       <div className="space-y-1">
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                           <span className="font-extrabold text-sm text-[#0F172A]">{prg.title}</span>
                           <StatusBadge status={prg.proposalStatus} size="sm" />
+                          <StatusBadge status={prg.publishedStatus} size="sm" />
                         </div>
                         <p className="text-xs text-[#64748B]">
-                          Kategori: <strong className="text-[#0F172A]">{prg.category}</strong> · Lokasi: {prg.city} · Mulai: {prg.startDate}
+                          Kategori: <strong className="text-[#0F172A]">{prg.category}</strong> · Lokasi: {prg.city || 'Online'} · Mulai: {prg.startDate}
                         </p>
+                        {prg.proposalStatus === 'revision_required' && prg.reviewNotes && (
+                          <p className="text-xs text-amber-700">Catatan revisi: {prg.reviewNotes}</p>
+                        )}
                       </div>
 
                       <div className="flex items-center gap-3 shrink-0">

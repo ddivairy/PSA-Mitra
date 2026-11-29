@@ -23,21 +23,25 @@ export async function GET() {
 
   const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data: existing, error: lookupError } = await admin.from('users').select('role,name,email,phone,verified,org_id').eq('email', user.email).maybeSingle();
-  if (lookupError) return Response.json({ error: 'Gagal membaca profil PSA.' }, { status: 500 });
+  if (lookupError) {
+    console.error('[/api/auth/profile] users lookup failed', { code: lookupError.code, message: lookupError.message });
+    return Response.json({ error: 'Gagal membaca profil PSA.' }, { status: 500 });
+  }
   if (existing) {
     const decision = evaluateRole([existing.role], {
       authenticated: true,
       role: existing.role,
       appMetadataRole: user.app_metadata?.psa_role,
-    }, { requireMatchingMetadata: existing.role === 'admin' || existing.role === 'partner' });
+    }, { requireMatchingMetadata: ['admin', 'super_admin', 'partner'].includes(existing.role) });
     if (!decision.allowed) {
-      if (existing.role === 'admin') return Response.json({ error: 'Akun admin belum diotorisasi oleh administrator Supabase.' }, { status: 403 });
+      if (['admin', 'super_admin'].includes(existing.role)) return Response.json({ error: 'Akun admin belum diotorisasi oleh administrator Supabase.' }, { status: 403 });
       if (existing.role === 'partner') return Response.json({ error: 'Akun mitra belum diotorisasi oleh administrator PSA.' }, { status: 403 });
       return Response.json({ error: 'Profil PSA belum dibuat dan diotorisasi oleh administrator.' }, { status: 403 });
     }
     let organization = null;
     if (existing.role === 'partner') {
       const { data, error: orgError } = await admin.from('partner_organizations').select('*').eq('user_id', user.id).maybeSingle();
+      if (orgError) console.error('[/api/auth/profile] organization lookup failed', { code: orgError.code, message: orgError.message });
       if (orgError || !data || !['approved','revision_required','submitted','under_review'].includes(data.status) || data.user_id !== user.id) return Response.json({ error: 'Profil organisasi mitra belum aktif atau tidak tertaut.' }, { status: 403 });
       organization = data;
     }

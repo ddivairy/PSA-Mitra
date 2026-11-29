@@ -41,6 +41,7 @@ export const PORTAL_PATHS: Record<string, string> = {
   'admin-analytics': '/admin/analitik',
   'admin-users-activity': '/admin/users-activity',
   'admin-email-followups': '/admin/email-followups',
+  'admin-banners': '/admin/banner',
 };
 
 export const WORKSPACE_PREFIXES = ['/admin', '/mitra', '/relawan'] as const;
@@ -58,6 +59,12 @@ export function tabFromPath(path: string) {
 export function dashboardTabForRole(role: string) {
   if (role === 'volunteer') return 'vol-dashboard';
   if (role === 'partner') return 'part-dashboard';
-  if (role === 'admin') return 'admin-dashboard';
+  if (role === 'admin' || role === 'super_admin') return 'admin-dashboard';
   return null;
+}
+
+export function getPostLoginRedirect(role: string) {
+  if (role === 'magang' || role === 'staf_internal') return '/hub';
+  const tab = dashboardTabForRole(role);
+  return tab ? PORTAL_PATHS[tab] : '/';
 }

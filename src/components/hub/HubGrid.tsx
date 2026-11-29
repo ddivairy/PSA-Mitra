@@ -1,13 +1,9 @@
 import Link from 'next/link';
 import { Building2, ExternalLink, Handshake, ShieldCheck } from 'lucide-react';
 import type { ModuleDefinition } from '@/src/modules/registry';
+import { Card, EmptyState, SectionHeader } from '@/src/components/ui';
 
-const iconMap: Record<string, typeof Handshake> = {
-  handshake: Handshake,
-  shield: ShieldCheck,
-  building: Building2,
-  external: ExternalLink,
-};
+const iconMap: Record<string, typeof Handshake> = { handshake: Handshake, shield: ShieldCheck, building: Building2, external: ExternalLink };
 
 function ModuleIcon({ name }: { name: string }) {
   const Icon = iconMap[name] || ExternalLink;
@@ -16,43 +12,54 @@ function ModuleIcon({ name }: { name: string }) {
 
 export function HubGrid({ modules }: { modules: ModuleDefinition[] }) {
   return (
-    <main className="min-h-dvh bg-slate-50 px-4 py-10 sm:px-6 lg:px-8">
-      <div className="mx-auto w-full max-w-5xl">
-        <h1 className="text-2xl font-bold text-slate-900 sm:text-3xl">Ruang kerja</h1>
-        <p className="mt-2 max-w-2xl text-base leading-7 text-slate-700">Pilih modul yang tersedia untuk akun Anda.</p>
+    <main className="min-h-dvh bg-[var(--public-surface-alt)] px-4 py-10 sm:px-6 lg:px-8">
+      <div className="mx-auto w-full max-w-6xl space-y-8">
+        <SectionHeader
+          eyebrow="Hub Internal"
+          title="Ruang Kerja PSA"
+          description="Pilih modul sesuai peran Anda. Modul eksternal dibuka di tab baru dan tidak berbagi sesi dengan aplikasi ini."
+        />
+
         {modules.length === 0 ? (
-          <p className="mt-8 rounded-lg border border-slate-300 bg-white p-6 text-slate-700">Belum ada modul yang dapat dibuka oleh akun ini.</p>
+          <EmptyState title="Belum ada modul" description="Akun ini belum memiliki modul aktif. Hubungi admin PSA jika Anda memerlukan akses." />
         ) : (
-          <nav aria-label="Modul yang dapat diakses" className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <nav aria-label="Modul yang dapat diakses" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {modules.map(module => {
               const isExternal = module.type === 'external';
               const active = module.aktif && (!isExternal || Boolean(module.url));
-              const content = (
+              const body = (
                 <>
-                  <span className="flex h-10 w-10 items-center justify-center rounded-md bg-slate-100 text-blue-700">
+                  <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--public-blue-soft)] text-[var(--public-blue-strong)]">
                     <ModuleIcon name={module.ikon} />
                   </span>
-                  <span className="mt-4 block text-lg font-semibold text-slate-900">{module.nama}</span>
-                  <span className="mt-1 block text-sm text-slate-700">{module.area === 'publik' ? 'Area publik' : 'Area internal'}</span>
-                  <span className="mt-3 block text-sm text-slate-700">
-                    {isExternal ? 'Aplikasi eksternal, dibuka di tab baru' : 'Buka modul'}
+                  <div className="space-y-1">
+                    <p className="text-lg font-bold text-[var(--public-navy)]">{module.nama}</p>
+                    <p className="text-sm text-[var(--public-muted)]">{isExternal ? 'Aplikasi terpisah · buka di tab baru' : module.area === 'publik' ? 'Modul publik' : 'Modul internal'}</p>
+                  </div>
+                  <span className="mt-auto inline-flex items-center gap-2 text-sm font-semibold text-[var(--public-blue-strong)]">
+                    {isExternal ? <>Buka Presensi <ExternalLink size={14} aria-hidden="true" /></> : 'Buka modul'}
                   </span>
-                  {!active && <span className="mt-2 block text-sm font-semibold text-slate-800">Belum aktif</span>}
+                  {isExternal && <p className="text-[11px] text-[var(--public-muted)]">Tidak ada SSO: login dapat diminta oleh aplikasi Presensi Magang.</p>}
                 </>
               );
-              const className = 'block min-h-11 rounded-lg border border-slate-500 bg-white p-5 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700';
 
               if (!active) {
-                return <div key={module.id} aria-disabled="true" className="rounded-lg border border-slate-300 bg-white p-5 opacity-70">{content}</div>;
+                return <Card key={module.id} className="opacity-70"><div className="flex min-h-[180px] flex-col gap-4">{body}<span className="text-xs font-semibold text-amber-700">Belum aktif / URL belum dikonfigurasi</span></div></Card>;
               }
+
               if (isExternal) {
                 return (
-                  <a key={module.id} href={module.url} target="_blank" rel="noopener noreferrer" className={className} aria-label={`${module.nama}, buka aplikasi eksternal di tab baru`}>
-                    {content}
+                  <a key={module.id} href={module.url} target="_blank" rel="noopener noreferrer" aria-label={`${module.nama}, buka aplikasi eksternal di tab baru`} className="block rounded-[var(--public-radius-xl)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--public-focus)]">
+                    <Card interactive className="h-full"><div className="flex min-h-[180px] flex-col gap-4">{body}</div></Card>
                   </a>
                 );
               }
-              return <Link key={module.id} href={module.route || '/'} className={className}>{content}</Link>;
+
+              return (
+                <Link key={module.id} href={module.route || '/'} className="block rounded-[var(--public-radius-xl)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--public-focus)]">
+                  <Card interactive className="h-full"><div className="flex min-h-[180px] flex-col gap-4">{body}</div></Card>
+                </Link>
+              );
             })}
           </nav>
         )}

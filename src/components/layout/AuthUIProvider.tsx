@@ -4,7 +4,7 @@ import React, { createContext, useCallback, useContext, useEffect, useState } fr
 import { usePathname, useRouter } from 'next/navigation';
 import { AuthModal, type AuthMode } from '@/src/components/public/AuthModal';
 import { useApp } from '@/src/context/AppContext';
-import { PORTAL_PATHS, dashboardTabForRole } from '@/src/lib/public-navigation';
+import { getPostLoginRedirect } from '@/src/lib/public-navigation';
 
 interface AuthUIContextValue {
   openAuth: (mode?: AuthMode) => void;
@@ -52,14 +52,13 @@ export function AuthUIProvider({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener('keydown', handleShortcut);
   }, [openAuth]);
 
-  const handleSuccess = useCallback((newRole: 'volunteer' | 'partner' | 'admin') => {
+  const handleSuccess = useCallback((newRole: 'volunteer' | 'partner' | 'admin' | 'staf_internal' | 'magang' | 'super_admin') => {
     if (process.env.NEXT_PUBLIC_PORTAL_VOLUNTEER_ENABLED !== 'true' && newRole === 'volunteer') {
       setRole('public');
       router.replace('/?portal=disabled');
       return;
     }
-    const tab = dashboardTabForRole(newRole);
-    if (tab) router.push(PORTAL_PATHS[tab]);
+    router.push(getPostLoginRedirect(newRole));
   }, [router, setRole]);
 
   return (

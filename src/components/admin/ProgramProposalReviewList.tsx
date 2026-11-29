@@ -1,345 +1,287 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
-import { ChevronDown, Users } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Eye, Pencil, Search, SlidersHorizontal } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { StatusBadge } from '../common/StatusBadge';
-import { VolunteerApplication } from '../../types';
+import { Modal } from '../common/Modal';
+import { Badge, Button, Card, EmptyState, ErrorState, Skeleton, TextField } from '../ui';
+import type { Program, ProposalStatus, PublicationStatus, ProgramCategory, ProgramFormat } from '../../types';
 
-const numberFormatter = new Intl.NumberFormat('id-ID');
+const PROPOSAL_OPTIONS: Array<{ value: 'all' | ProposalStatus; label: string }> = [
+  { value: 'all', label: 'Semua proposal' },
+  { value: 'draft', label: 'Draft' },
+  { value: 'submitted', label: 'Diajukan' },
+  { value: 'under_review', label: 'Dalam peninjauan' },
+  { value: 'revision_required', label: 'Perlu revisi' },
+  { value: 'approved', label: 'Disetujui' },
+  { value: 'rejected', label: 'Ditolak' },
+];
+const PUBLICATION_OPTIONS: Array<{ value: 'all' | PublicationStatus; label: string }> = [
+  { value: 'all', label: 'Semua publikasi' },
+  { value: 'draft', label: 'Draft' },
+  { value: 'published', label: 'Dipublikasikan' },
+  { value: 'closed', label: 'Ditutup' },
+  { value: 'archived', label: 'Diarsipkan' },
+];
+const CATEGORIES: ProgramCategory[] = ['Pendidikan', 'Lingkungan', 'Kesehatan', 'Pemberdayaan Masyarakat', 'Teknologi & Digital'];
+const FORMATS: Array<{ value: ProgramFormat; label: string }> = [{ value: 'offline', label: 'Offline' }, { value: 'online', label: 'Online' }, { value: 'hybrid', label: 'Hybrid' }];
+const PAGE_SIZE = 10;
 
-const ProgramParticipants: React.FC<{ applications: VolunteerApplication[] }> = ({ applications }) => (
-  <div className="border-t border-slate-200 bg-slate-50 px-4 py-4 sm:px-5">
-    <h4 className="mb-3 flex items-center gap-2 text-sm font-bold text-slate-900">
-      <Users size={16} className="text-blue-600" />
-      Daftar peserta
-      <span className="font-medium text-slate-500">({numberFormatter.format(applications.length)})</span>
-    </h4>
-    {applications.length === 0 ? (
-      <p className="rounded-lg border border-dashed border-slate-300 bg-white px-4 py-6 text-center text-xs text-slate-500">
-        Belum ada peserta yang mendaftar di program ini.
-      </p>
-    ) : (
-      <ul className="divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white">
-        {applications.map(application => (
-          <li key={application.id} className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="min-w-0">
-              <p className="break-words text-sm font-semibold text-slate-900">{application.volunteerName}</p>
-              <p className="break-all text-xs text-slate-500">{application.volunteerEmail}</p>
-              <p className="mt-0.5 text-xs text-slate-500">
-                Domisili: {application.volunteerCity || 'Tidak disebutkan'}
-              </p>
-            </div>
-            <StatusBadge status={application.status} size="sm" />
-          </li>
-        ))}
-      </ul>
-    )}
-  </div>
-);
+const proposalTone = (status: ProposalStatus) => status === 'approved' ? 'success' : status === 'rejected' ? 'danger' : status === 'revision_required' ? 'warning' : status === 'submitted' || status === 'under_review' ? 'blue' : 'neutral';
+const publicationTone = (status: PublicationStatus) => status === 'published' ? 'success' : status === 'closed' ? 'warning' : status === 'archived' ? 'neutral' : 'blue';
+const proposalLabel = (status: ProposalStatus) => PROPOSAL_OPTIONS.find(o => o.value === status)?.label || status;
+const publicationLabel = (status: PublicationStatus) => PUBLICATION_OPTIONS.find(o => o.value === status)?.label || status;
+
+type ActionKind = 'approve' | 'revision' | 'reject' | 'publish' | 'unpublish' | 'close';
+
+function toForm(p?: Program | null) {
+  return {
+    title: p?.title || '', category: (p?.category || 'Pendidikan') as ProgramCategory, summary: p?.summary || '', description: p?.description || '',
+    objectives: (p?.objectives || []).join('\n'), format: (p?.format || 'offline') as ProgramFormat, province: p?.province || '', city: p?.city || '',
+    address: p?.address || '', startDate: p?.startDate || '', endDate: p?.endDate || '', schedule: p?.schedule || '', targetQuota: String(p?.targetQuota ?? 0),
+    requirements: (p?.requirements || []).join('\n'), accessibilityInfo: p?.accessibilityInfo || '', deadline: p?.deadline || '', picName: p?.picName || '',
+    picContact: p?.picContact || '', image: p?.image || '',
+  };
+}
 
 export const ProgramProposalReviewList: React.FC = () => {
-  const { programs, applications, reviewProgramProposal, toggleProgramPublication, refreshAdminWorkspace } = useApp();
-  const [selectedProgramId, setSelectedProgramId] = useState<string | null>(null);
-  const pendingPrograms = programs.filter(program => ['submitted', 'under_review', 'revision_required'].includes(program.proposalStatus));
+  const { programs, adminWorkspaceLoading, adminWorkspaceReady, adminWorkspaceError, refreshAdminWorkspace } = useApp();
+  const [proposalFilter, setProposalFilter] = useState<'all' | ProposalStatus>('all');
+  const [publicationFilter, setPublicationFilter] = useState<'all' | PublicationStatus>('all');
+  const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [editId, setEditId] = useState<string | null>(null);
+  const [action, setAction] = useState<{ kind: ActionKind; program: Program } | null>(null);
+  const [notes, setNotes] = useState('');
+  const [form, setForm] = useState(toForm());
+  const [busy, setBusy] = useState(false);
+  const [feedback, setFeedback] = useState<{ tone: 'success' | 'danger'; text: string } | null>(null);
 
-  const toggleParticipants = (programId: string) => {
-    setSelectedProgramId(currentId => currentId === programId ? null : programId);
-  };
-  const handleProposalDecision = (programId: string, status: 'approved' | 'revision_required' | 'rejected') => {
-    if (status === 'approved') { void reviewProgramProposal(programId, status); return; }
-    const notes = window.prompt(status === 'rejected' ? 'Catatan penolakan proposal:' : 'Catatan yang perlu diperbaiki mitra:')?.trim();
-    if (!notes) return;
-    void reviewProgramProposal(programId, status, notes);
+  useEffect(() => { void refreshAdminWorkspace(); }, [refreshAdminWorkspace]);
+  useEffect(() => { setPage(1); }, [proposalFilter, publicationFilter, search]);
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return programs.filter((p) => {
+      if (proposalFilter !== 'all' && p.proposalStatus !== proposalFilter) return false;
+      if (publicationFilter !== 'all' && p.publishedStatus !== publicationFilter) return false;
+      if (!q) return true;
+      return [p.title, p.partnerName, p.city, p.category, p.summary].some((v) => String(v || '').toLowerCase().includes(q));
+    }).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+  }, [programs, proposalFilter, publicationFilter, search]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const pageItems = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const selected = programs.find((p) => p.id === selectedId) || null;
+  const editing = programs.find((p) => p.id === editId) || null;
+
+  const patchProgram = async (programId: string, payload: Record<string, unknown>) => {
+    setBusy(true);
+    setFeedback(null);
+    try {
+      const res = await fetch(`/api/admin/programs/${encodeURIComponent(programId)}`, {
+        method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
+      });
+      const result = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(result.error || 'Gagal menyimpan perubahan program.');
+      await refreshAdminWorkspace();
+      setFeedback({ tone: 'success', text: 'Perubahan program berhasil disimpan.' });
+      return true;
+    } catch (error) {
+      setFeedback({ tone: 'danger', text: error instanceof Error ? error.message : 'Gagal menyimpan perubahan program.' });
+      return false;
+    } finally { setBusy(false); }
   };
 
-  const pendingCount = programs.filter(program =>
-    program.proposalStatus === 'submitted' || program.proposalStatus === 'under_review'
-  ).length;
-  const approvedCount = programs.filter(program => program.proposalStatus === 'approved').length;
-  const publishedCount = programs.filter(program => program.publishedStatus === 'published').length;
-  const totalRegistrations = programs.reduce((total, program) => total + program.enrolledCount, 0);
+  const openEdit = (p: Program) => { setForm(toForm(p)); setEditId(p.id); };
+  const submitEdit = async () => {
+    if (!editing) return;
+    const payload = {
+      ...form, targetQuota: Number(form.targetQuota),
+      objectives: form.objectives.split('\n').map(s => s.trim()).filter(Boolean),
+      requirements: form.requirements.split('\n').map(s => s.trim()).filter(Boolean),
+    };
+    const ok = await patchProgram(editing.id, payload);
+    if (ok) setEditId(null);
+  };
+
+  const submitAction = async () => {
+    if (!action) return;
+    const needsNote = ['revision', 'reject'].includes(action.kind);
+    if (needsNote && !notes.trim()) { setFeedback({ tone: 'danger', text: 'Catatan/alasan wajib diisi.' }); return; }
+    const payload: Record<string, unknown> = {};
+    if (action.kind === 'approve') payload.proposalStatus = 'approved';
+    if (action.kind === 'revision') { payload.proposalStatus = 'revision_required'; payload.notes = notes.trim(); }
+    if (action.kind === 'reject') { payload.proposalStatus = 'rejected'; payload.notes = notes.trim(); }
+    if (action.kind === 'publish') payload.publicationStatus = 'published';
+    if (action.kind === 'unpublish') payload.publicationStatus = 'draft';
+    if (action.kind === 'close') payload.publicationStatus = 'closed';
+    const ok = await patchProgram(action.program.id, payload);
+    if (ok) { setAction(null); setNotes(''); }
+  };
+
+  const uploadImage = async (file: File) => {
+    setBusy(true); setFeedback(null);
+    try {
+      const fd = new FormData(); fd.append('file', file);
+      const res = await fetch('/api/admin/program-media', { method: 'POST', body: fd });
+      const result = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(result.error || 'Gagal mengunggah gambar.');
+      setForm((f) => ({ ...f, image: result.imageUrl }));
+    } catch (error) {
+      setFeedback({ tone: 'danger', text: error instanceof Error ? error.message : 'Gagal mengunggah gambar.' });
+    } finally { setBusy(false); }
+  };
+
+  const stats = {
+    pending: programs.filter(p => ['submitted', 'under_review'].includes(p.proposalStatus)).length,
+    approved: programs.filter(p => p.proposalStatus === 'approved').length,
+    published: programs.filter(p => p.publishedStatus === 'published').length,
+    total: programs.length,
+  };
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-      <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Ringkasan program">
-        <article className="rounded-xl border border-amber-200 bg-amber-50 p-4">
-          <p className="text-xs font-medium text-amber-800">Menunggu review</p>
-          <p className="mt-1 text-2xl font-bold tabular-nums text-amber-900">{numberFormatter.format(pendingCount)}</p>
-        </article>
-        <article className="rounded-xl border border-emerald-200 bg-emerald-50 p-4">
-          <p className="text-xs font-medium text-emerald-800">Proposal disetujui</p>
-          <p className="mt-1 text-2xl font-bold tabular-nums text-emerald-900">{numberFormatter.format(approvedCount)}</p>
-        </article>
-        <article className="rounded-xl border border-blue-200 bg-blue-50 p-4">
-          <p className="text-xs font-medium text-blue-800">Program dipublikasikan</p>
-          <p className="mt-1 text-2xl font-bold tabular-nums text-blue-900">{numberFormatter.format(publishedCount)}</p>
-        </article>
-        <article className="rounded-xl border border-violet-200 bg-violet-50 p-4">
-          <p className="text-xs font-medium text-violet-800">Total pendaftaran</p>
-          <p className="mt-1 text-2xl font-bold tabular-nums text-violet-900">{numberFormatter.format(totalRegistrations)}</p>
-        </article>
-      </section>
-
-      <section className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5" aria-labelledby="proposal-review-queue">
-        <h2 id="proposal-review-queue" className="text-lg font-bold text-slate-900">Antrean review proposal</h2>
-        <p className="mt-1 text-xs text-slate-500">Keputusan disimpan langsung ke Supabase.</p>
-        <div className="mt-3 divide-y divide-slate-100">
-          {pendingPrograms.map(program => <article key={program.id} className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="min-w-0"><h3 className="break-words text-sm font-semibold text-slate-900">{program.title}</h3><p className="mt-1 text-xs text-slate-500">{program.partnerName} · {program.city || 'Lokasi belum dicantumkan'} · {program.proposalStatus}</p></div>
-            <div className="flex flex-wrap gap-2"><button onClick={() => handleProposalDecision(program.id, 'approved')} className="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white">Setujui proposal</button><button onClick={() => handleProposalDecision(program.id, 'revision_required')} className="rounded-lg border border-amber-300 px-3 py-2 text-xs font-bold text-amber-800">Minta revisi</button><button onClick={() => handleProposalDecision(program.id, 'rejected')} className="rounded-lg border border-rose-200 px-3 py-2 text-xs font-bold text-rose-700">Tolak</button></div>
-          </article>)}
-          {!pendingPrograms.length && <p className="py-5 text-center text-sm text-slate-500">Tidak ada proposal menunggu review.</p>}
-        </div>
-      </section>
-
-      <section className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5" aria-labelledby="program-publication-heading">
-        <h2 id="program-publication-heading" className="text-lg font-bold text-slate-900">Publikasi program</h2>
-        <p className="mt-1 text-xs text-slate-500">Persetujuan proposal tidak otomatis membuka pendaftaran. Publikasikan setelah memeriksa informasi serta tanggal program.</p>
-        <div className="mt-3 divide-y divide-slate-100">
-          {programs.filter(program => program.proposalStatus === 'approved').map(program => <div key={program.id} className="flex flex-wrap items-center justify-between gap-3 py-3"><div><p className="text-sm font-semibold text-slate-900">{program.title}</p><p className="text-xs text-slate-500">{program.partnerName} · {program.publishedStatus}</p></div><select aria-label={`Status publikasi ${program.title}`} value={program.publishedStatus} onChange={event => void toggleProgramPublication(program.id, event.target.value as 'draft' | 'published' | 'closed' | 'archived')} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"><option value="draft">Draft</option><option value="published">Publikasikan</option><option value="closed">Tutup pendaftaran</option><option value="archived">Arsipkan</option></select></div>)}
-          {!programs.some(program => program.proposalStatus === 'approved') && <p className="py-4 text-sm text-slate-500">Belum ada proposal yang disetujui.</p>}
-        </div>
-      </section>
-
-      <section className="space-y-3" aria-labelledby="program-progress-heading">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h2 id="program-progress-heading" className="text-lg font-bold text-slate-900">Tracking progres program</h2>
-          <p className="mt-1 text-xs text-slate-500">Pantau keterisian target relawan dan periode setiap program.</p>
+          <h1 className="text-2xl font-bold text-[var(--public-navy)]">Pengelolaan Program</h1>
+          <p className="mt-1 text-sm text-[var(--public-muted)]">Review proposal, kelola publikasi, dan perbarui detail program.</p>
         </div>
-        {programs.length === 0 ? (
-          <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
-            Belum ada program untuk dipantau.
-          </div>
+        <Button variant="secondary" onClick={() => void refreshAdminWorkspace()} loading={adminWorkspaceLoading}>Muat ulang</Button>
+      </div>
+
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+        {[['Menunggu review', stats.pending], ['Proposal disetujui', stats.approved], ['Dipublikasikan', stats.published], ['Total program', stats.total]].map(([label, value]) => (
+          <Card key={String(label)} className="p-4"><p className="text-xs text-[var(--public-muted)]">{label}</p><p className="mt-1 text-2xl font-bold text-[var(--public-navy)]">{value}</p></Card>
+        ))}
+      </div>
+
+      {feedback ? <div className={`rounded-xl border px-4 py-3 text-sm ${feedback.tone === 'success' ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-rose-200 bg-rose-50 text-rose-700'}`}>{feedback.text}</div> : null}
+      {adminWorkspaceError ? <ErrorState description={adminWorkspaceError} onRetry={() => void refreshAdminWorkspace()} /> : null}
+
+      <Card className="p-4 sm:p-5 space-y-4">
+        <div className="grid gap-3 md:grid-cols-[1fr_220px_220px]">
+          <TextField label="Cari program" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Judul, mitra, kota, kategori" iconLeft={<Search size={16} />} />
+          <label className="block"><span className="block text-sm font-semibold text-[var(--public-navy,#0b2238)]">Status proposal</span>
+            <select value={proposalFilter} onChange={(e) => setProposalFilter(e.target.value as any)} className="public-input mt-2 w-full">{PROPOSAL_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}</select></label>
+          <label className="block"><span className="block text-sm font-semibold text-[var(--public-navy,#0b2238)]">Status publikasi</span>
+            <select value={publicationFilter} onChange={(e) => setPublicationFilter(e.target.value as any)} className="public-input mt-2 w-full">{PUBLICATION_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}</select></label>
+        </div>
+
+        {adminWorkspaceLoading && !adminWorkspaceReady ? (
+          <div className="space-y-3">{Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-24 w-full" />)}</div>
+        ) : filtered.length === 0 ? (
+          <EmptyState icon={<SlidersHorizontal size={22} />} title="Tidak ada program" description="Coba ubah filter atau kata pencarian." action={<Button variant="secondary" onClick={() => { setSearch(''); setProposalFilter('all'); setPublicationFilter('all'); }}>Reset filter</Button>} />
         ) : (
-          <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
-            <div className="divide-y divide-slate-100 lg:hidden">
-              {programs.map(program => {
-                const progress = program.targetQuota > 0
-                  ? Math.min(100, Math.round((program.enrolledCount / program.targetQuota) * 100))
-                  : 0;
-                const programApplications = applications.filter(application => application.programId === program.id);
-                const isExpanded = selectedProgramId === program.id;
-                const participantsId = `program-participants-${program.id}`;
-                return (
-                  <article key={program.id} className="border-b border-slate-100 last:border-b-0">
-                    <div className="space-y-3 p-4">
-                      <div className="flex min-w-0 items-start justify-between gap-3">
-                        <div className="min-w-0">
-                          <h3 className="break-words text-sm font-bold text-slate-900">{program.title}</h3>
-                          <p className="mt-0.5 break-words text-xs text-slate-500">{program.partnerName}</p>
-                        </div>
-                        <button
-                          type="button"
-                          aria-expanded={isExpanded}
-                          aria-controls={participantsId}
-                          onClick={() => toggleParticipants(program.id)}
-                          className="flex shrink-0 items-center gap-1 text-xs font-semibold text-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-                        >
-                          <Users size={14} />
-                          Peserta ({numberFormatter.format(programApplications.length)})
-                          <ChevronDown size={14} className={`transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
-                        </button>
-                      </div>
-                    <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-xs">
-                      <div className="min-w-0">
-                        <dt className="text-slate-500">Periode</dt>
-                        <dd className="mt-0.5 break-words font-medium text-slate-700">
-                          {program.startDate} – {program.endDate}
-                        </dd>
-                      </div>
-                      <div>
-                        <dt className="text-slate-500">Pendaftar / Target</dt>
-                        <dd className="mt-0.5 font-mono font-medium text-slate-700">
-                          {numberFormatter.format(program.enrolledCount)} / {numberFormatter.format(program.targetQuota)}
-                        </dd>
-                      </div>
-                      <div className="col-span-2">
-                        <dt className="text-slate-500">Progres Kuota</dt>
-                        <dd className="mt-1 flex items-center gap-2">
-                          <div
-                            className="h-2 flex-1 overflow-hidden rounded-full bg-slate-100"
-                            role="progressbar"
-                            aria-label={`Progres kuota ${program.title}`}
-                            aria-valuemin={0}
-                            aria-valuemax={100}
-                            aria-valuenow={progress}
-                          >
-                            <div
-                              className={`h-full rounded-full ${progress >= 100 ? 'bg-emerald-500' : 'bg-blue-500'}`}
-                              style={{ width: `${progress}%` }}
-                            />
-                          </div>
-                          <span className="w-9 text-right font-mono text-slate-600">{progress}%</span>
-                        </dd>
-                      </div>
-                      <div className="col-span-2">
-                        <dt className="text-slate-500">Status</dt>
-                        <dd className="mt-1.5 flex flex-wrap gap-1.5">
-                          <StatusBadge status={program.proposalStatus} size="sm" />
-                          <StatusBadge status={program.publishedStatus} size="sm" />
-                        </dd>
-                      </div>
-                    </dl>
+          <div className="space-y-3">
+            {pageItems.map((p) => (
+              <div key={p.id} className="rounded-xl border border-[var(--public-line)] bg-white p-4">
+                <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+                  <div className="min-w-0 space-y-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="text-sm font-bold text-[var(--public-navy)]">{p.title}</h3>
+                      <Badge tone={proposalTone(p.proposalStatus)}>{proposalLabel(p.proposalStatus)}</Badge>
+                      <Badge tone={publicationTone(p.publishedStatus)}>{publicationLabel(p.publishedStatus)}</Badge>
                     </div>
-                    {isExpanded && (
-                      <div id={participantsId}>
-                        <ProgramParticipants applications={programApplications} />
-                      </div>
-                    )}
-                  </article>
-                );
-              })}
-            </div>
-            <div className="hidden lg:block">
-              <table className="w-full table-fixed text-left text-xs">
-                <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                  <tr>
-                    <th className="w-[28%] px-3 py-3 xl:px-4">Program &amp; Mitra</th>
-                    <th className="w-[20%] px-3 py-3 xl:px-4">Periode</th>
-                    <th className="w-[18%] px-3 py-3 xl:px-4">Pendaftar / Target</th>
-                    <th className="w-[19%] px-3 py-3 xl:px-4">Progres Kuota</th>
-                    <th className="w-[15%] px-3 py-3 xl:px-4">Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {programs.map(program => {
-                    const progress = program.targetQuota > 0
-                      ? Math.min(100, Math.round((program.enrolledCount / program.targetQuota) * 100))
-                      : 0;
-                    const programApplications = applications.filter(application => application.programId === program.id);
-                    const isExpanded = selectedProgramId === program.id;
-                    const participantsId = `program-participants-${program.id}`;
-                    return (
-                      <React.Fragment key={program.id}>
-                        <tr className="hover:bg-slate-50">
-                          <td className="break-words px-3 py-3.5 xl:px-4">
-                            <button
-                              type="button"
-                              aria-expanded={isExpanded}
-                              aria-controls={participantsId}
-                              onClick={() => toggleParticipants(program.id)}
-                              className="group flex w-full items-start justify-between gap-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-                            >
-                              <span className="min-w-0">
-                                <span className="block break-words font-bold text-slate-900 group-hover:text-blue-700">{program.title}</span>
-                                <span className="mt-0.5 block text-[11px] text-slate-500">{program.partnerName}</span>
-                              </span>
-                              <span className="flex shrink-0 items-center gap-1 text-[11px] font-semibold text-blue-700">
-                                <Users size={13} />
-                                <span>{numberFormatter.format(programApplications.length)}</span>
-                                <ChevronDown size={13} className={`transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
-                              </span>
-                            </button>
-                          </td>
-                          <td className="break-words px-3 py-3.5 text-slate-600 xl:px-4">
-                            {program.startDate} – {program.endDate}
-                          </td>
-                          <td className="break-words px-3 py-3.5 font-mono text-slate-700 xl:px-4">
-                            {numberFormatter.format(program.enrolledCount)} / {numberFormatter.format(program.targetQuota)}
-                          </td>
-                          <td className="px-3 py-3.5 xl:px-4">
-                            <div className="flex items-center gap-2">
-                              <div
-                                className="h-2 flex-1 overflow-hidden rounded-full bg-slate-100"
-                                role="progressbar"
-                                aria-label={`Progres kuota ${program.title}`}
-                                aria-valuemin={0}
-                                aria-valuemax={100}
-                                aria-valuenow={progress}
-                              >
-                                <div
-                                  className={`h-full rounded-full ${progress >= 100 ? 'bg-emerald-500' : 'bg-blue-500'}`}
-                                  style={{ width: `${progress}%` }}
-                                />
-                              </div>
-                              <span className="w-9 text-right font-mono text-slate-600">{progress}%</span>
-                            </div>
-                          </td>
-                          <td className="px-3 py-3.5 xl:px-4">
-                            <div className="flex flex-col items-start gap-1.5">
-                              <StatusBadge status={program.proposalStatus} size="sm" />
-                              <StatusBadge status={program.publishedStatus} size="sm" />
-                            </div>
-                          </td>
-                        </tr>
-                        {isExpanded && (
-                          <tr>
-                            <td colSpan={5} id={participantsId} className="p-0">
-                              <ProgramParticipants applications={programApplications} />
-                            </td>
-                          </tr>
-                        )}
-                      </React.Fragment>
-                    );
-                  })}
-                </tbody>
-              </table>
+                    <p className="text-xs text-[var(--public-muted)]">{p.partnerName} · {p.category} · {p.city || p.province || 'Lokasi belum dicantumkan'}</p>
+                    <p className="text-xs text-[var(--public-muted)]">Batas pendaftaran {p.deadline} · Kuota {p.targetQuota} · Terdaftar {p.enrolledCount}</p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <Button variant="secondary" size="sm" iconLeft={<Eye size={14} />} onClick={() => setSelectedId(p.id)}>Detail</Button>
+                    <Button variant="secondary" size="sm" iconLeft={<Pencil size={14} />} onClick={() => openEdit(p)}>Edit</Button>
+                    {['submitted', 'under_review', 'revision_required'].includes(p.proposalStatus) ? <>
+                      <Button size="sm" onClick={() => { setNotes(''); setAction({ kind: 'approve', program: p }); }}>Setujui</Button>
+                      <Button variant="secondary" size="sm" onClick={() => { setNotes(''); setAction({ kind: 'revision', program: p }); }}>Minta revisi</Button>
+                      <Button variant="danger" size="sm" onClick={() => { setNotes(''); setAction({ kind: 'reject', program: p }); }}>Tolak</Button>
+                    </> : null}
+                    {p.proposalStatus === 'approved' && p.publishedStatus !== 'published' ? <Button size="sm" onClick={() => setAction({ kind: 'publish', program: p })}>Publikasikan</Button> : null}
+                    {p.publishedStatus === 'published' ? <>
+                      <Button variant="secondary" size="sm" onClick={() => setAction({ kind: 'unpublish', program: p })}>Unpublish</Button>
+                      <Button variant="danger" size="sm" onClick={() => setAction({ kind: 'close', program: p })}>Tutup</Button>
+                    </> : null}
+                  </div>
+                </div>
+              </div>
+            ))}
+            <div className="flex items-center justify-between pt-2 text-sm text-[var(--public-muted)]">
+              <span>Halaman {page} dari {totalPages}</span>
+              <div className="flex gap-2">
+                <Button variant="secondary" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page <= 1}>Sebelumnya</Button>
+                <Button variant="secondary" size="sm" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages}>Berikutnya</Button>
+              </div>
             </div>
           </div>
         )}
-      </section>
-      <ProgramReportsReview programs={programs.filter(program => program.proposalStatus === 'approved' && ['published', 'closed'].includes(program.publishedStatus))} refresh={refreshAdminWorkspace} />
+      </Card>
+
+      <Modal isOpen={!!selected} onClose={() => setSelectedId(null)} title={selected?.title || 'Detail program'}>
+        {selected ? <div className="space-y-4 text-sm">
+          <div className="flex flex-wrap gap-2"><Badge tone={proposalTone(selected.proposalStatus)}>{proposalLabel(selected.proposalStatus)}</Badge><Badge tone={publicationTone(selected.publishedStatus)}>{publicationLabel(selected.publishedStatus)}</Badge></div>
+          <dl className="grid gap-3 sm:grid-cols-2">
+            {[['Mitra', selected.partnerName], ['Kategori', selected.category], ['Format', selected.format], ['Lokasi', [selected.city, selected.province].filter(Boolean).join(', ') || '-'], ['Jadwal', selected.schedule], ['Periode', `${selected.startDate} - ${selected.endDate}`], ['Batas pendaftaran', selected.deadline], ['Kuota', `${selected.enrolledCount}/${selected.targetQuota}`], ['PIC', `${selected.picName} (${selected.picContact})`]].map(([k, v]) => (
+              <div key={String(k)}><dt className="text-[var(--public-muted)]">{k}</dt><dd className="font-medium text-[var(--public-navy)]">{String(v || '-')}</dd></div>
+            ))}
+          </dl>
+          <div><p className="text-[var(--public-muted)]">Ringkasan</p><p className="mt-1 text-[var(--public-navy)]">{selected.summary}</p></div>
+          <div><p className="text-[var(--public-muted)]">Deskripsi</p><p className="mt-1 whitespace-pre-wrap text-[var(--public-navy)]">{selected.description}</p></div>
+          {selected.reviewNotes ? <div><p className="text-[var(--public-muted)]">Catatan review</p><p className="mt-1 whitespace-pre-wrap text-[var(--public-navy)]">{selected.reviewNotes}</p></div> : null}
+        </div> : null}
+      </Modal>
+
+      <Modal isOpen={!!editing} onClose={() => !busy && setEditId(null)} title="Edit detail program">
+        <div className="space-y-4">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <TextField label="Judul" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
+            <label className="block"><span className="block text-sm font-semibold text-[var(--public-navy,#0b2238)]">Kategori</span><select className="public-input mt-2 w-full" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value as ProgramCategory })}>{CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}</select></label>
+          </div>
+          <TextField label="Ringkasan" value={form.summary} onChange={(e) => setForm({ ...form, summary: e.target.value })} />
+          <label className="block"><span className="block text-sm font-semibold text-[var(--public-navy,#0b2238)]">Deskripsi</span><textarea className="public-input mt-2 w-full min-h-[120px]" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></label>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <label className="block"><span className="block text-sm font-semibold text-[var(--public-navy,#0b2238)]">Format</span><select className="public-input mt-2 w-full" value={form.format} onChange={(e) => setForm({ ...form, format: e.target.value as ProgramFormat })}>{FORMATS.map(f => <option key={f.value} value={f.value}>{f.label}</option>)}</select></label>
+            <TextField label="Provinsi" value={form.province} onChange={(e) => setForm({ ...form, province: e.target.value })} />
+            <TextField label="Kota" value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} />
+          </div>
+          <TextField label="Alamat" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} />
+          <div className="grid gap-4 sm:grid-cols-3">
+            <TextField label="Tanggal mulai" type="date" value={form.startDate} onChange={(e) => setForm({ ...form, startDate: e.target.value })} />
+            <TextField label="Tanggal selesai" type="date" value={form.endDate} onChange={(e) => setForm({ ...form, endDate: e.target.value })} />
+            <TextField label="Batas pendaftaran" type="date" value={form.deadline} onChange={(e) => setForm({ ...form, deadline: e.target.value })} />
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <TextField label="Jadwal" value={form.schedule} onChange={(e) => setForm({ ...form, schedule: e.target.value })} />
+            <TextField label="Kuota target" type="number" min={0} value={form.targetQuota} onChange={(e) => setForm({ ...form, targetQuota: e.target.value })} />
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <TextField label="Nama PIC" value={form.picName} onChange={(e) => setForm({ ...form, picName: e.target.value })} />
+            <TextField label="Kontak PIC" value={form.picContact} onChange={(e) => setForm({ ...form, picContact: e.target.value })} />
+          </div>
+          <label className="block"><span className="block text-sm font-semibold text-[var(--public-navy,#0b2238)]">Tujuan (satu per baris)</span><textarea className="public-input mt-2 w-full min-h-[80px]" value={form.objectives} onChange={(e) => setForm({ ...form, objectives: e.target.value })} /></label>
+          <label className="block"><span className="block text-sm font-semibold text-[var(--public-navy,#0b2238)]">Persyaratan (satu per baris)</span><textarea className="public-input mt-2 w-full min-h-[80px]" value={form.requirements} onChange={(e) => setForm({ ...form, requirements: e.target.value })} /></label>
+          <TextField label="Informasi aksesibilitas" value={form.accessibilityInfo} onChange={(e) => setForm({ ...form, accessibilityInfo: e.target.value })} />
+          <div className="space-y-2">
+            <TextField label="URL gambar" value={form.image} onChange={(e) => setForm({ ...form, image: e.target.value })} />
+            <label className="block text-sm text-[var(--public-muted)]">Unggah gambar baru<input type="file" accept="image/jpeg,image/png,image/webp" className="mt-1 block w-full text-sm" onChange={(e) => { const f = e.target.files?.[0]; if (f) void uploadImage(f); }} /></label>
+          </div>
+          <div className="flex justify-end gap-2 pt-2">
+            <Button variant="secondary" onClick={() => setEditId(null)} disabled={busy}>Batal</Button>
+            <Button onClick={() => void submitEdit()} loading={busy}>Simpan perubahan</Button>
+          </div>
+        </div>
+      </Modal>
+
+      <Modal isOpen={!!action} onClose={() => !busy && setAction(null)} title="Konfirmasi tindakan">
+        {action ? <div className="space-y-4">
+          <p className="text-sm text-[var(--public-muted)]">Anda akan <span className="font-semibold text-[var(--public-navy)]">{
+            action.kind === 'approve' ? 'menyetujui proposal' : action.kind === 'revision' ? 'meminta revisi proposal' : action.kind === 'reject' ? 'menolak proposal' : action.kind === 'publish' ? 'mempublikasikan program' : action.kind === 'unpublish' ? 'mengembalikan program ke draft' : 'menutup program'
+          }</span> untuk <span className="font-semibold text-[var(--public-navy)]">{action.program.title}</span>.</p>
+          {['revision', 'reject'].includes(action.kind) ? <label className="block"><span className="block text-sm font-semibold text-[var(--public-navy,#0b2238)]">{action.kind === 'revision' ? 'Catatan revisi (wajib)' : 'Alasan penolakan (wajib)'}</span><textarea className="public-input mt-2 w-full min-h-[100px]" value={notes} onChange={(e) => setNotes(e.target.value)} /></label> : null}
+          <div className="flex justify-end gap-2">
+            <Button variant="secondary" onClick={() => setAction(null)} disabled={busy}>Batal</Button>
+            <Button variant={['reject', 'close'].includes(action.kind) ? 'danger' : 'primary'} onClick={() => void submitAction()} loading={busy}>Konfirmasi</Button>
+          </div>
+        </div> : null}
+      </Modal>
     </div>
   );
 };
-
-type ReportRow = { id: string; file_name: string; notes?: string | null; status: string; review_notes?: string | null; url?: string | null };
-function ProgramReportsReview({ programs, refresh }: { programs: { id: string; title: string; partnerName: string; executionStatus?: string }[]; refresh: () => Promise<void> }) {
-  const [programId, setProgramId] = useState('');
-  const [reports, setReports] = useState<ReportRow[]>([]);
-  const [reviewNotes, setReviewNotes] = useState<Record<string, string>>({});
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
-  useEffect(() => {
-    if (!programId) { setReports([]); return; }
-    let active = true;
-    void fetch(`/api/admin/programs/${encodeURIComponent(programId)}/reports`, { cache: 'no-store' }).then(async response => {
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || 'Laporan gagal dimuat.');
-      if (active) setReports(data.reports || []);
-    }).catch(reason => { if (active) setError(reason instanceof Error ? reason.message : 'Laporan gagal dimuat.'); });
-    return () => { active = false; };
-  }, [programId]);
-  const review = async (reportId: string, status: 'approved' | 'revision_required') => {
-    setBusy(true); setError('');
-    try {
-      const response = await fetch(`/api/admin/programs/${encodeURIComponent(programId)}/reports`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reportId, status, notes: reviewNotes[reportId] || '' }) });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || 'Review laporan gagal disimpan.');
-      const refreshResponse = await fetch(`/api/admin/programs/${encodeURIComponent(programId)}/reports`, { cache: 'no-store' });
-      const refreshed = await refreshResponse.json(); if (refreshResponse.ok) setReports(refreshed.reports || []);
-      await refresh();
-    } catch (reason) { setError(reason instanceof Error ? reason.message : 'Review laporan gagal disimpan.'); }
-    finally { setBusy(false); }
-  };
-  const finalize = async () => {
-    if (!programId) return;
-    setBusy(true); setError('');
-    try {
-      const response = await fetch(`/api/admin/programs/${encodeURIComponent(programId)}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ executionStatus: 'completed' }) });
-      const data = await response.json(); if (!response.ok) throw new Error(data.error || 'Penyelesaian program gagal dikonfirmasi.');
-      await refresh();
-    } catch (reason) { setError(reason instanceof Error ? reason.message : 'Penyelesaian program gagal dikonfirmasi.'); }
-    finally { setBusy(false); }
-  };
-  const selected = programs.find(program => program.id === programId);
-  return <section className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5" aria-labelledby="program-report-review">
-    <h2 id="program-report-review" className="text-lg font-bold text-slate-900">Laporan &amp; penyelesaian program</h2>
-    <p className="mt-1 text-xs text-slate-500">Tinjau laporan mitra dan konfirmasi program selesai setelah tahap verifikasi.</p>
-    <select value={programId} onChange={event => { setProgramId(event.target.value); setError(''); }} className="mt-3 w-full rounded-lg border border-slate-300 p-2 text-sm">
-      <option value="">Pilih program terbit</option>{programs.map(program => <option key={program.id} value={program.id}>{program.title} — {program.partnerName}</option>)}
-    </select>
-    {selected?.executionStatus === 'pending_completion' && <button type="button" disabled={busy} onClick={() => void finalize()} className="mt-3 rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white disabled:opacity-50">Konfirmasi program selesai</button>}
-    <div className="mt-3 space-y-3">
-      {reports.map(report => <article key={report.id} className="rounded-lg border border-slate-200 p-3">
-        <div className="flex flex-wrap items-start justify-between gap-2"><a href={report.url || undefined} target="_blank" rel="noreferrer" className="text-sm font-semibold text-blue-700 underline">{report.file_name}</a><StatusBadge status={report.status} size="sm" /></div>
-        {report.notes && <p className="mt-1 text-xs text-slate-600">{report.notes}</p>}
-        {report.status === 'submitted' && <div className="mt-3 space-y-2"><textarea value={reviewNotes[report.id] || ''} onChange={event => setReviewNotes(current => ({ ...current, [report.id]: event.target.value }))} maxLength={3000} rows={2} placeholder="Catatan admin (wajib jika meminta revisi)" className="w-full rounded-lg border border-slate-300 p-2 text-xs" /><div className="flex gap-2"><button disabled={busy} onClick={() => void review(report.id, 'approved')} className="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white disabled:opacity-50">Setujui laporan</button><button disabled={busy} onClick={() => void review(report.id, 'revision_required')} className="rounded-lg border border-amber-300 px-3 py-2 text-xs font-bold text-amber-800 disabled:opacity-50">Minta revisi</button></div></div>}
-        {report.review_notes && <p className="mt-2 text-xs text-amber-800">Catatan review: {report.review_notes}</p>}
-      </article>)}
-      {programId && reports.length === 0 && <p className="rounded-lg border border-dashed border-slate-300 p-4 text-center text-xs text-slate-500">Belum ada laporan untuk program ini.</p>}
-    </div>
-    {error && <p role="alert" className="mt-3 text-xs text-rose-700">{error}</p>}
-  </section>;
-}

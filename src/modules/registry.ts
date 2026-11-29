@@ -33,7 +33,7 @@ export const MODULES: ModuleDefinition[] = [
     type: 'internal',
     ikon: 'shield',
     route: '/admin/overview',
-    roles: ['admin'],
+    roles: ['admin', 'super_admin'],
     aktif: true,
   },
   {
@@ -53,7 +53,7 @@ export const MODULES: ModuleDefinition[] = [
     type: 'external',
     ikon: 'external',
     url: process.env.NEXT_PUBLIC_PRESENSI_URL || undefined,
-    roles: ['magang', 'staf_internal', 'admin'],
+    roles: ['magang', 'staf_internal', 'admin', 'super_admin'],
     aktif: true,
   },
 ];

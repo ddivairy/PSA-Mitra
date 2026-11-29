@@ -21,6 +21,7 @@ import { VolunteerApplicationsManagement } from '@/src/components/admin/Voluntee
 import { GeographicGenderAnalytics } from '@/src/components/admin/GeographicGenderAnalytics';
 import { AdminUsersActivity } from '@/src/components/admin/AdminUsersActivity';
 import { AdminEmailFollowups } from '@/src/components/admin/AdminEmailFollowups';
+import { AdminBannerManagement } from '@/src/components/admin/AdminBannerManagement';
 import { AdminIntakeReview } from '@/src/components/admin/AdminIntakeReview';
 import { ProgramsDirectory } from '@/src/components/public/ProgramsDirectory';
 import { PORTAL_PATHS, tabFromPath } from '@/src/lib/public-navigation';
@@ -183,6 +184,7 @@ export default function WorkspaceApp() {
           {currentPortalTab === 'admin-analytics' && <GeographicGenderAnalytics />}
           {currentPortalTab === 'admin-users-activity' && <AdminUsersActivity />}
           {currentPortalTab === 'admin-email-followups' && <AdminEmailFollowups />}
+          {currentPortalTab === 'admin-banners' && <AdminBannerManagement />}
         </>
       )}
 

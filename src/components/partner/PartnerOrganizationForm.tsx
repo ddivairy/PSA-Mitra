@@ -154,6 +154,13 @@ export const PartnerOrganizationForm: React.FC<{ onComplete?: () => void }> = ({
 
     const result=await updatePartnerOrg(partnerOrg.id,payload,partnerOrg.status==='revision_required');
     if(!result.success){setErrorMsg(result.message||'Profil gagal disimpan.');return}
+    if ((result as any).pendingCriticalChanges && Object.keys((result as any).pendingCriticalChanges).length > 0) {
+      setSaveToast(true);
+      setErrorMsg('Perubahan non-kritis disimpan. Perubahan nama organisasi dicatat sebagai permintaan persetujuan admin.');
+      setTimeout(()=>setSaveToast(false), 2500);
+      if (onComplete) onComplete();
+      return;
+    }
     if (onComplete) onComplete();
   };
 
@@ -244,6 +251,9 @@ export const PartnerOrganizationForm: React.FC<{ onComplete?: () => void }> = ({
                   placeholder="Contoh: PT Bumi Lestari Hijau atau Yayasan Lentera Bangsa"
                   className="w-full text-xs sm:text-sm px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 bg-white"
                 />
+                {partnerOrg?.status === 'approved' && (
+                  <p className="mt-1 text-[11px] text-amber-700">Perubahan nama organisasi pada akun terverifikasi memerlukan persetujuan admin PSA. Jika diubah, sistem akan mencatatnya sebagai permintaan persetujuan.</p>
+                )}
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

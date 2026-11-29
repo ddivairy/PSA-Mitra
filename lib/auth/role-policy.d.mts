@@ -1,4 +1,4 @@
-export type RoleValue = 'public' | 'volunteer' | 'partner' | 'admin' | 'staf_internal' | 'magang';
+export type RoleValue = 'public' | 'volunteer' | 'partner' | 'admin' | 'staf_internal' | 'magang' | 'super_admin';
 
 export interface RoleContext {
   authenticated?: boolean;
@@ -11,6 +11,7 @@ export interface RoleContext {
 
 export interface RoleOptions {
   requirePsAdminMetadata?: boolean;
+  requireSuperAdminMetadata?: boolean;
   requireMatchingMetadata?: boolean;
   allowedOrganizationStatuses?: string[];
   requireOrgLink?: boolean;
@@ -25,6 +26,7 @@ export interface RoleDecision {
 }
 
 export declare const ROLE_VALUES: readonly RoleValue[];
+export declare const INTERNAL_ASSIGNABLE_ROLES: readonly RoleValue[];
 
 export declare function requireRole(
   allowedRoles: readonly (RoleValue | string)[],

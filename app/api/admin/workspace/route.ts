@@ -13,7 +13,7 @@ export async function GET() {
     auth.db.from('programs').select('*').order('created_at', { ascending: false }),
     auth.db.from('volunteer_applications').select('*').order('submitted_at', { ascending: false }),
     auth.db.from('audit_logs').select('*').order('timestamp', { ascending: false }).limit(500),
-    auth.db.from('notifications').select('*').order('timestamp', { ascending: false }).limit(500),
+    auth.db.from('notifications').select('*').eq('recipient_user_id', auth.user.id).order('timestamp', { ascending: false }).limit(100),
   ]);
   const failed = results.flatMap((result, index) => result.error ? [names[index]] : []);
   if (failed.length) {

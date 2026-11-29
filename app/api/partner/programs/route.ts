@@ -1,44 +1,30 @@
 import { requirePartnerSession } from '@/lib/supabase/server-partner';
-import { isAllowedProgramImage } from '@/lib/program-image';
+import { recordAuditLog } from '@/lib/audit/log';
+import {
+  canPartnerEditProposal,
+  getPartnerProposalStatusAfterSave,
+  isPartnerProgramOwner,
+  validatePartnerProgramPayload,
+} from '@/lib/program/partner-validation.mjs';
 
 export const runtime = 'nodejs';
 
-function isValidCalendarDate(value: unknown): value is string {
-  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const date = new Date(`${value}T00:00:00Z`);
-  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+function sanitizeProgram(program: Record<string, any>) {
+  return program;
 }
 
 export async function GET() {
   const auth = await requirePartnerSession();
   if ('error' in auth) return Response.json({ error: auth.error }, { status: auth.status });
 
-  if (!auth.orgId) {
-    return Response.json({ programs: [], applications: [] });
-  }
-
-  const { data: programs, error: progError } = await auth.db
+  if (!auth.orgId) return Response.json({ programs: [] });
+  const { data, error } = await auth.db
     .from('programs')
     .select('*')
     .eq('partner_id', auth.orgId)
     .order('created_at', { ascending: false });
-
-  if (progError) {
-    return Response.json({ error: 'Gagal memuat program organisasi.' }, { status: 500 });
-  }
-
-  const programIds = (programs || []).map(p => p.id);
-  let applications: any[] = [];
-  if (programIds.length > 0) {
-    const { data: appsData } = await auth.db
-      .from('volunteer_applications')
-      .select('*')
-      .in('program_id', programIds)
-      .order('submitted_at', { ascending: false });
-    applications = appsData || [];
-  }
-
-  return Response.json({ programs, applications });
+  if (error) return Response.json({ error: 'Gagal memuat program organisasi.' }, { status: 500 });
+  return Response.json({ programs: (data || []).map(sanitizeProgram) });
 }
 
 export async function POST(request: Request) {
@@ -46,116 +32,77 @@ export async function POST(request: Request) {
   if ('error' in auth) return Response.json({ error: auth.error }, { status: auth.status });
 
   if (!auth.orgId) {
-    return Response.json({ error: 'Organisasi mitra belum tertaut ke akun Anda.' }, { status: 400 });
+    return Response.json({ error: 'Data organisasi mitra tidak ditemukan.' }, { status: 403 });
   }
 
   let body: Record<string, any>;
-  try {
-    body = await request.json();
-  } catch {
-    return Response.json({ error: 'Format data proposal tidak valid.' }, { status: 400 });
-  }
+  try { body = await request.json(); } catch { return Response.json({ error: 'Format data tidak valid.' }, { status: 400 }); }
 
-  const {
-    title,
-    category,
-    summary,
-    description,
-    objectives,
-    format,
-    province,
-    city,
-    address,
-    startDate,
-    endDate,
-    schedule,
-    targetQuota,
-    requirements,
-    accessibilityInfo,
-    deadline,
-    picName,
-    picContact,
-    image,
-  } = body;
-  if (body.saveAs !== undefined && !['draft', 'submitted'].includes(body.saveAs)) return Response.json({ error: 'Tujuan penyimpanan proposal tidak valid.' }, { status: 400 });
-  const proposalStatus = body.saveAs === 'draft' ? 'draft' : 'submitted';
+  const validation = validatePartnerProgramPayload(body, {
+    orgId: auth.orgId,
+    today: new Date().toISOString().slice(0, 10),
+  });
+  if (!validation.ok) return Response.json({ error: validation.error }, { status: 400 });
 
-  if (typeof title !== 'string' || !title.trim() || typeof category !== 'string' || !['Pendidikan', 'Lingkungan', 'Kesehatan', 'Pemberdayaan Masyarakat', 'Teknologi & Digital'].includes(category) || typeof summary !== 'string' || !summary.trim() || typeof description !== 'string' || !description.trim() || !isValidCalendarDate(startDate) || !isValidCalendarDate(deadline) || typeof schedule !== 'string' || !schedule.trim()) {
-    return Response.json({ error: 'Lengkapi semua kolom wajib proposal program.' }, { status: 400 });
-  }
-  if (title.length > 200 || summary.length > 1500 || description.length > 12000 || schedule.length > 2000 || (typeof picName === 'string' && picName.length > 200) || (typeof picContact === 'string' && picContact.length > 300)) return Response.json({ error: 'Beberapa kolom proposal melebihi batas panjang.' }, { status: 400 });
-  if (!['offline', 'online', 'hybrid'].includes(format) || (Array.isArray(objectives) && (objectives.length > 30 || objectives.some(value => typeof value !== 'string' || value.length > 500))) || (Array.isArray(requirements) && (requirements.length > 50 || requirements.some(value => typeof value !== 'string' || value.length > 500)))) return Response.json({ error: 'Format atau daftar tujuan/persyaratan tidak valid.' }, { status: 400 });
-  if (!isAllowedProgramImage(image, auth.orgId)) return Response.json({ error: 'Gambar harus berasal dari aset PSA atau unggahan organisasi Anda.' }, { status: 400 });
-  if (endDate && !isValidCalendarDate(endDate)) return Response.json({ error: 'Tanggal akhir program tidak valid.' }, { status: 400 });
-  const effectiveEndDate = isValidCalendarDate(endDate) ? endDate : startDate;
-  if (startDate > effectiveEndDate || deadline > startDate || deadline < new Date().toISOString().slice(0, 10)) return Response.json({ error: 'Tanggal kegiatan harus berurutan dan batas pendaftaran harus hari ini atau setelahnya, sebelum kegiatan dimulai.' }, { status: 400 });
-  if (!Number.isInteger(Number(targetQuota)) || Number(targetQuota) < 0 || Number(targetQuota) > 100000) return Response.json({ error: 'Kuota program tidak valid.' }, { status: 400 });
-
-  const newProgId = crypto.randomUUID();
-  const programRecord = {
-    id: newProgId,
-    partner_id: auth.orgId,
-    partner_name: auth.orgName || 'Mitra PSA',
-    title: title.trim(),
-    category,
-    summary: summary.trim(),
-    description: description.trim(),
-    objectives: Array.isArray(objectives) ? objectives : [],
-    format: format || 'offline',
-    province: province || null,
-    city: city || null,
-    address: address || null,
-    start_date: startDate,
-    end_date: effectiveEndDate,
-    schedule: schedule.trim(),
-    target_quota: Number(targetQuota) || 0,
-    enrolled_count: 0,
-    requirements: Array.isArray(requirements) ? requirements : [],
-    accessibility_info: accessibilityInfo || null,
-    deadline,
-    pic_name: picName?.trim() || auth.profile.name,
-    pic_contact: picContact?.trim() || auth.profile.email,
-    proposal_status: proposalStatus,
-    published_status: 'draft',
-    image: image || '/images/program_youth_mentoring_1791874040738.jpg',
-  };
+  const { data: existingPrograms } = await auth.db.from('programs').select('id').eq('partner_id', auth.orgId);
+  const id = `${auth.orgId}-p${(existingPrograms?.length || 0) + 1}-${Date.now()}`;
+  const proposalStatus = getPartnerProposalStatusAfterSave('draft', validation.saveAs);
 
   const { data: program, error: insertError } = await auth.db
     .from('programs')
-    .insert(programRecord)
+    .insert({
+      id,
+      partner_id: auth.orgId,
+      partner_name: auth.orgName,
+      ...validation.data,
+      enrolled_count: 0,
+      proposal_status: proposalStatus,
+      published_status: 'draft',
+      execution_status: 'planned',
+      history: [{
+        timestamp: new Date().toISOString(),
+        actor: auth.profile.name || auth.user.email || 'Mitra',
+        action: proposalStatus === 'draft' ? 'Proposal Disimpan sebagai Draf' : 'Proposal Diajukan',
+        details: proposalStatus === 'draft' ? 'Mitra menyimpan draf proposal program.' : 'Mitra mengirim proposal untuk ditinjau admin PSA.',
+      }],
+      created_at: new Date().toISOString(),
+    })
     .select('*')
     .single();
 
-  if (insertError) {
+  if (insertError || !program) {
     console.error('Error inserting program proposal:', insertError);
     return Response.json({ error: 'Gagal menyimpan proposal program ke database.' }, { status: 500 });
   }
 
-  // Record audit log
-  await auth.db.from('audit_logs').insert({
-    id: crypto.randomUUID(),
-    timestamp: new Date().toISOString(),
-    actor_name: auth.profile.name || auth.user.email || 'Mitra',
-    actor_role: 'partner',
-    action: proposalStatus === 'draft' ? 'PROPOSAL_DRAFT_SAVED' : 'PROPOSAL_SUBMITTED',
-    entity_type: 'proposal',
-    entity_id: newProgId,
-    details: proposalStatus === 'draft' ? `Mitra ${auth.orgName} menyimpan draf program: ${title}` : `Mitra ${auth.orgName} mengajukan proposal program: ${title}`,
+  const auditAction = proposalStatus === 'draft' ? 'PROPOSAL_DRAFT_SAVED' : 'PROPOSAL_SUBMITTED';
+  const auditResult = await recordAuditLog(auth.db, {
+    actorName: auth.profile.name || auth.user.email || 'Mitra',
+    actorRole: 'partner',
+    action: auditAction,
+    entityType: 'proposal',
+    entityId: id,
+    details: proposalStatus === 'draft'
+      ? `Mitra ${auth.orgName} menyimpan draf program: ${validation.data.title}`
+      : `Mitra ${auth.orgName} mengajukan proposal program: ${validation.data.title}`,
   });
+  if (auditResult.error) console.error('Failed to write proposal audit log:', auditResult.error.message);
 
-  // Notify admin
-  const { data: adminUsers } = proposalStatus === 'submitted'
-    ? await auth.db.from('users').select('id').eq('role', 'admin').limit(1)
-    : { data: [] as { id: string }[] };
-  if (proposalStatus === 'submitted' && adminUsers && adminUsers[0]) {
-    await auth.db.from('notifications').insert({
-      id: crypto.randomUUID(),
-      recipient_user_id: adminUsers[0].id,
-      title: 'Proposal Program Baru',
-      message: `Mitra "${auth.orgName}" telah mengajukan proposal program baru: "${title}".`,
-      link_type: 'proposal',
-      read: false,
-    });
+  if (proposalStatus === 'submitted') {
+    const { data: admins } = await auth.db.from('users').select('id').in('role', ['admin', 'super_admin']);
+    if (admins?.length) {
+      const notifications = admins.map((admin) => ({
+        id: crypto.randomUUID(),
+        recipient_user_id: admin.id,
+        title: 'Proposal Program Baru',
+        message: `Mitra "${auth.orgName}" mengajukan proposal program: "${validation.data.title}".`,
+        link_type: 'proposal',
+        link_id: id,
+        read: false,
+        created_at: new Date().toISOString(),
+      }));
+      await auth.db.from('notifications').insert(notifications);
+    }
   }
 
   return Response.json({ success: true, program }, { status: 201 });
@@ -164,49 +111,96 @@ export async function POST(request: Request) {
 export async function PATCH(request: Request) {
   const auth = await requirePartnerSession();
   if ('error' in auth) return Response.json({ error: auth.error }, { status: auth.status });
+  if (!auth.orgId) return Response.json({ error: 'Data organisasi mitra tidak ditemukan.' }, { status: 403 });
+
   let body: Record<string, any>;
   try { body = await request.json(); } catch { return Response.json({ error: 'Format perubahan proposal tidak valid.' }, { status: 400 }); }
-  const id = typeof body.id === 'string' ? body.id : '';
-  if (!id || !auth.orgId) return Response.json({ error: 'Proposal tidak ditemukan.' }, { status: 404 });
-  const { data: existing, error: readError } = await auth.db.from('programs').select('id,proposal_status').eq('id', id).eq('partner_id', auth.orgId).maybeSingle();
-  if (readError || !existing) return Response.json({ error: 'Proposal tidak ditemukan pada organisasi Anda.' }, { status: 404 });
-  if (!['draft', 'revision_required'].includes(existing.proposal_status)) return Response.json({ error: 'Proposal hanya dapat diedit saat berstatus draf atau perlu revisi.' }, { status: 409 });
-  const { data: current } = await auth.db.from('programs').select('enrolled_count,published_status,partner_name').eq('id', id).single();
-  const title = typeof body.title === 'string' ? body.title.trim() : '';
-  const summary = typeof body.summary === 'string' ? body.summary.trim() : '';
-  const description = typeof body.description === 'string' ? body.description.trim() : '';
-  const category = typeof body.category === 'string' ? body.category : '';
-  const categories = ['Pendidikan', 'Lingkungan', 'Kesehatan', 'Pemberdayaan Masyarakat', 'Teknologi & Digital'];
-  const isDate = (value: unknown) => {
-    if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-    const parsed = new Date(`${value}T00:00:00Z`);
-    return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
-  };
-  if (!title || !summary || !description || title.length > 200 || summary.length > 1500 || description.length > 12000 || !categories.includes(category) || !isDate(body.startDate) || !isDate(body.deadline) || !isDate(body.endDate) || body.startDate > body.endDate || body.deadline > body.startDate || body.deadline < new Date().toISOString().slice(0, 10) || typeof body.schedule !== 'string' || !body.schedule.trim() || body.schedule.length > 2000 || !Number.isInteger(Number(body.targetQuota)) || Number(body.targetQuota) < Number(current?.enrolled_count || 0) || Number(body.targetQuota) > 100000) return Response.json({ error: 'Lengkapi kolom wajib dan periksa kategori, tanggal, serta kuota proposal.' }, { status: 400 });
-  if (!['online', 'offline', 'hybrid'].includes(body.format) || !isAllowedProgramImage(body.image, auth.orgId)) return Response.json({ error: 'Format atau gambar program tidak valid.' }, { status: 400 });
-  if ((Array.isArray(body.objectives) && (body.objectives.length > 30 || body.objectives.some(value => typeof value !== 'string' || value.length > 500))) || (Array.isArray(body.requirements) && (body.requirements.length > 50 || body.requirements.some(value => typeof value !== 'string' || value.length > 500)))) return Response.json({ error: 'Daftar tujuan atau persyaratan terlalu panjang.' }, { status: 400 });
-  if (body.saveAs !== undefined && !['draft', 'submitted'].includes(body.saveAs)) return Response.json({ error: 'Tujuan penyimpanan proposal tidak valid.' }, { status: 400 });
-  const submit = body.saveAs !== 'draft';
-  const changes = {
-    title, category, summary, description, objectives: Array.isArray(body.objectives) ? body.objectives : [],
-    format: ['online', 'offline', 'hybrid'].includes(body.format) ? body.format : 'offline',
-    province: body.province || null, city: body.city || null, address: body.address || null,
-    start_date: body.startDate, end_date: body.endDate, schedule: body.schedule.trim(), target_quota: Number(body.targetQuota),
-    requirements: Array.isArray(body.requirements) ? body.requirements : [], accessibility_info: body.accessibilityInfo || null,
-    deadline: body.deadline, pic_name: typeof body.picName === 'string' ? body.picName.trim() : auth.profile.name,
-    pic_contact: typeof body.picContact === 'string' ? body.picContact.trim() : auth.profile.email,
-    image: body.image,
-    proposal_status: submit ? 'submitted' : existing.proposal_status,
-    review_notes: submit && existing.proposal_status === 'revision_required' ? null : undefined,
-  };
-  const { data: program, error } = await auth.db.from('programs').update(changes).eq('id', id).eq('partner_id', auth.orgId).in('proposal_status', ['draft', 'revision_required']).select('*').maybeSingle();
+
+  const id = typeof body.id === 'string' ? body.id.trim() : '';
+  if (!id) return Response.json({ error: 'Proposal tidak ditemukan.' }, { status: 404 });
+
+  const { data: existing, error: readError } = await auth.db
+    .from('programs')
+    .select('*')
+    .eq('id', id)
+    .maybeSingle();
+  if (readError) return Response.json({ error: 'Proposal gagal dimuat.' }, { status: 500 });
+  if (!existing || !isPartnerProgramOwner(existing.partner_id, auth.orgId)) {
+    return Response.json({ error: 'Proposal tidak ditemukan pada organisasi Anda.' }, { status: 404 });
+  }
+  if (!canPartnerEditProposal(existing.proposal_status)) {
+    return Response.json({ error: 'Proposal hanya dapat diedit saat berstatus draf atau perlu revisi.' }, { status: 409 });
+  }
+
+  const validation = validatePartnerProgramPayload(body, {
+    orgId: auth.orgId,
+    today: new Date().toISOString().slice(0, 10),
+    minQuota: Number(existing.enrolled_count || 0),
+  });
+  if (!validation.ok) return Response.json({ error: validation.error }, { status: 400 });
+
+  const nextStatus = getPartnerProposalStatusAfterSave(existing.proposal_status, validation.saveAs);
+  const now = new Date().toISOString();
+  const history = Array.isArray(existing.history) ? existing.history : [];
+  const actionLabel = nextStatus === 'submitted'
+    ? (existing.proposal_status === 'revision_required' ? 'Proposal Dikirim Ulang' : 'Proposal Diajukan')
+    : 'Draf Proposal Diperbarui';
+
+  const { data: program, error } = await auth.db
+    .from('programs')
+    .update({
+      ...validation.data,
+      proposal_status: nextStatus,
+      review_notes: nextStatus === 'submitted' ? null : existing.review_notes,
+      history: [...history, {
+        timestamp: now,
+        actor: auth.profile.name || auth.user.email || 'Mitra',
+        action: actionLabel,
+        details: nextStatus === 'submitted'
+          ? 'Mitra memperbarui dan mengirim proposal untuk ditinjau admin PSA.'
+          : 'Mitra menyimpan perubahan draf proposal.',
+      }],
+    })
+    .eq('id', id)
+    .eq('partner_id', auth.orgId)
+    .in('proposal_status', ['draft', 'revision_required'])
+    .select('*')
+    .maybeSingle();
+
   if (error) return Response.json({ error: 'Perubahan proposal gagal disimpan.' }, { status: 500 });
   if (!program) return Response.json({ error: 'Status proposal berubah. Muat ulang halaman sebelum mengedit.' }, { status: 409 });
-  const audit = await auth.db.from('audit_logs').insert({ id: crypto.randomUUID(), actor_name: auth.profile.name, actor_role: 'partner', action: submit ? 'PROPOSAL_RESUBMITTED' : 'PROPOSAL_DRAFT_UPDATED', entity_type: 'proposal', entity_id: id, details: submit ? `Mitra mengirim ulang proposal ${title} untuk review.` : `Mitra menyimpan perubahan draf ${title}.` });
-  if (audit.error) console.error('Failed to write proposal edit audit log:', audit.error.message);
-  if (submit) {
-    const { data: admins } = await auth.db.from('users').select('id').eq('role', 'admin').limit(1);
-    if (admins?.[0]) await auth.db.from('notifications').insert({ id: crypto.randomUUID(), recipient_user_id: admins[0].id, title: 'Proposal Program Dikirim Ulang', message: `Mitra ${current?.partner_name || auth.orgName} mengirim ulang proposal: "${title}".`, link_type: 'proposal', read: false });
+
+  const auditAction = nextStatus === 'submitted'
+    ? (existing.proposal_status === 'revision_required' ? 'PROPOSAL_RESUBMITTED' : 'PROPOSAL_SUBMITTED')
+    : 'PROPOSAL_DRAFT_UPDATED';
+  const auditResult = await recordAuditLog(auth.db, {
+    actorName: auth.profile.name || auth.user.email || 'Mitra',
+    actorRole: 'partner',
+    action: auditAction,
+    entityType: 'proposal',
+    entityId: id,
+    details: nextStatus === 'submitted'
+      ? `Mitra ${auth.orgName} mengirim proposal "${validation.data.title}" untuk review.`
+      : `Mitra ${auth.orgName} menyimpan perubahan draf "${validation.data.title}".`,
+  });
+  if (auditResult.error) console.error('Failed to write proposal edit audit log:', auditResult.error.message);
+
+  if (nextStatus === 'submitted') {
+    const { data: admins } = await auth.db.from('users').select('id').in('role', ['admin', 'super_admin']);
+    if (admins?.length) {
+      const notifications = admins.map((admin) => ({
+        id: crypto.randomUUID(),
+        recipient_user_id: admin.id,
+        title: existing.proposal_status === 'revision_required' ? 'Proposal Program Dikirim Ulang' : 'Proposal Program Diajukan',
+        message: `Mitra "${auth.orgName}" mengirim proposal: "${validation.data.title}".`,
+        link_type: 'proposal',
+        link_id: id,
+        read: false,
+        created_at: new Date().toISOString(),
+      }));
+      await auth.db.from('notifications').insert(notifications);
+    }
   }
+
   return Response.json({ success: true, program });
 }

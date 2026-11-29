@@ -1,4 +1,4 @@
-export type UserRole = 'public' | 'volunteer' | 'partner' | 'admin' | 'staf_internal' | 'magang';
+export type UserRole = 'public' | 'volunteer' | 'partner' | 'admin' | 'staf_internal' | 'magang' | 'super_admin';
 
 export type GenderOption = 'male' | 'female' | 'prefer_not_to_say';
 

@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { Menu, X, ArrowRight, User as UserIcon, Building2, ShieldCheck, LogOut, LogIn } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { PUBLIC_NAV_ITEMS, PUBLIC_ROUTES, PORTAL_PATHS, dashboardTabForRole, isPublicNavActive } from '../../lib/public-navigation';
+import { PUBLIC_NAV_ITEMS, PUBLIC_ROUTES, getPostLoginRedirect, isPublicNavActive } from '../../lib/public-navigation';
 import { useAuthUI } from './AuthUIProvider';
 import { useToast } from '../ui/Toast';
 
@@ -65,7 +65,8 @@ export const PublicNavbar: React.FC = () => {
   const getPortalLabel = () => {
     if (role === 'volunteer') return 'Portal Relawan';
     if (role === 'partner') return 'Portal Mitra';
-    if (role === 'admin') return 'Admin Dashboard';
+    if (role === 'admin' || role === 'super_admin') return 'Admin Dashboard';
+    if (role === 'magang' || role === 'staf_internal') return 'Hub';
     return 'Portal';
   };
 
@@ -74,8 +75,7 @@ export const PublicNavbar: React.FC = () => {
       toast({ tone: 'info', message: 'Portal Relawan sedang dinonaktifkan sementara.' });
       return;
     }
-    const tab = dashboardTabForRole(role);
-    if (tab) router.push(PORTAL_PATHS[tab]);
+    router.push(getPostLoginRedirect(role));
   };
 
   const portalIcon = role === 'partner' ? <Building2 size={16} aria-hidden="true" /> : role === 'admin' ? <ShieldCheck size={16} aria-hidden="true" /> : <UserIcon size={16} aria-hidden="true" />;

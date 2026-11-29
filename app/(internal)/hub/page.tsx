@@ -6,7 +6,7 @@ import { HubGrid } from '@/src/components/hub/HubGrid';
 
 export const runtime = 'nodejs';
 
-const HUB_ROLES: UserRole[] = ['volunteer', 'partner', 'admin', 'staf_internal', 'magang'];
+const HUB_ROLES: UserRole[] = ['volunteer', 'partner', 'admin', 'staf_internal', 'magang', 'super_admin'];
 
 export default async function HubPage() {
   const auth = await requireRole(HUB_ROLES);

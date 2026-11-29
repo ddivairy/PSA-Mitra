@@ -16,7 +16,8 @@ import {
   Bell,
   Plus,
   Mail,
-  Settings
+  Settings,
+  ImageIcon
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 const psaLogo = '/images/2D PSA LOGO.png';
@@ -108,6 +109,7 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({
       { id: 'admin-applications', label: 'Peserta', icon: Users },
       { id: 'admin-analytics', label: 'Analytics', icon: BarChart3 },
       { id: 'admin-email-followups', label: 'Email Follow-up', icon: Mail },
+      { id: 'admin-banners', label: 'Banner', icon: ImageIcon },
     ];
   }
 

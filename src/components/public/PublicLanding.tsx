@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, Calendar, MapPin, Users, Building2, ChevronRight, ShieldCheck, Compass, FileCheck2, HeartHandshake, Sparkles, Clock3 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
@@ -10,7 +10,7 @@ import { ProgramPointsSlot } from './ui/ProgramPointsSlot';
 import { getCategoryStyle } from './ui/category';
 import { CountUp } from '../ui/CountUp';
 import { BannerCarousel } from './BannerCarousel';
-import { HOME_BANNERS } from '../../data/banners';
+import { HOME_BANNERS, type BannerSlide } from '../../data/banners';
 import { Accordion, AccordionItem } from '../ui/Accordion';
 import { Skeleton } from '../ui/Skeleton';
 import { Stepper, type StepItem } from '../ui/Stepper';
@@ -75,6 +75,34 @@ export const PublicLanding: React.FC = () => {
   const [activeTrack, setActiveTrack] = useState<JoinTrack>('volunteer');
   const [activeSteps, setActiveSteps] = useState<Record<JoinTrack, number>>({ volunteer: 0, partner: 0 });
   const tabRefs = useRef<Record<JoinTrack, HTMLButtonElement | null>>({ volunteer: null, partner: null });
+  const [bannerSlides, setBannerSlides] = useState<BannerSlide[]>(HOME_BANNERS);
+
+  useEffect(() => {
+    let active = true;
+    const load = async () => {
+      try {
+        const res = await fetch('/api/public/banners', { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        const items = Array.isArray(data?.banners) ? data.banners : [];
+        if (!active || items.length === 0) return;
+        setBannerSlides(items.map((b: any, i: number) => ({
+          id: String(b.id || `banner-${i}`),
+          image: String(b.image || ''),
+          alt: String(b.alt || b.title || 'Banner PSA'),
+          eyebrow: String(b.eyebrow || 'Sorotan PSA'),
+          title: String(b.title || ''),
+          description: String(b.description || ''),
+          ctaLabel: String(b.ctaLabel || 'Lihat detail'),
+          ctaHref: String(b.linkUrl || b.ctaHref || '/program'),
+        })));
+      } catch {
+        // Keep fallback banners.
+      }
+    };
+    void load();
+    return () => { active = false; };
+  }, []);
 
   const publishedPrograms = programs.filter((p) => p.publishedStatus === 'published').slice(0, 3);
   const openProgramCount = programs.filter((p) => p.publishedStatus === 'published').length;
@@ -190,7 +218,7 @@ export const PublicLanding: React.FC = () => {
         </div>
       </section>
 
-      <BannerCarousel slides={HOME_BANNERS} />
+      <BannerCarousel slides={bannerSlides} />
 
       <section className="public-container pt-16 sm:pt-20">
         <Reveal className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">

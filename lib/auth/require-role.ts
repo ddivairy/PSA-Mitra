@@ -42,6 +42,7 @@ export async function requireRole(allowedRoles: Role[], options: RequireRoleOpti
     .eq('email', user.email)
     .maybeSingle();
   if (profileError) {
+    console.error('[requireRole] users lookup failed', { code: profileError.code, message: profileError.message });
     return {
       error: options.profileLookupErrorMessage || 'Gagal memverifikasi profil pengguna.',
       status: options.profileLookupErrorStatus || 503,
@@ -62,6 +63,7 @@ export async function requireRole(allowedRoles: Role[], options: RequireRoleOpti
       .in('status', options.allowedOrganizationStatuses)
       .maybeSingle();
     if (organizationError || !org) {
+      if (organizationError) console.error('[requireRole] organization lookup failed', { code: organizationError.code, message: organizationError.message });
       return {
         error: options.organizationMessage || 'Organisasi mitra belum aktif atau tidak tertaut secara valid ke akun ini.',
         status: 403 as const,

@@ -11,7 +11,7 @@ import { TextField } from '../ui/TextField';
 import { PasswordField } from '../ui/PasswordField';
 
 type ProfilePayload = {
-  role: 'admin' | 'partner' | 'volunteer';
+  role: 'admin' | 'partner' | 'volunteer' | 'staf_internal' | 'magang' | 'super_admin';
   profile: { id: string; name: string; email: string; phone?: string; verified?: boolean; orgId?: string };
   organization?: { id: string; user_id: string; name: string; type: PartnerOrganization['type']; sector: string; description?: string; website?: string; address?: string; province: string; city: string; pic_name: string; pic_role: string; pic_phone: string; pic_email: string; collaboration_reason?: string; collaboration_focus?: string[]; collaboration_objective?: string; target_impact?: string; offered_contribution?: string; collaboration_period?: string; status: PartnerOrganization['status']; review_notes?: string; created_at: string };
   mustChangePassword?: boolean;
@@ -24,7 +24,7 @@ interface AuthModalProps {
   isOpen: boolean;
   onClose: () => void;
   initialMode?: AuthMode;
-  onSuccess: (role: 'volunteer' | 'partner' | 'admin') => void;
+  onSuccess: (role: 'volunteer' | 'partner' | 'admin' | 'staf_internal' | 'magang' | 'super_admin') => void;
 }
 
 export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, initialMode = 'login', onSuccess }) => {
@@ -78,7 +78,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, initialMo
       if (error || !data.user) { setErrorMsg('Email/username atau kata sandi salah.'); return; }
       const response = await fetch('/api/auth/profile', { cache: 'no-store' });
       const profile = (await response.json()) as ProfilePayload;
-      if (!response.ok || !['admin', 'partner', 'volunteer'].includes(profile.role)) {
+      if (!response.ok || !['admin', 'partner', 'volunteer', 'staf_internal', 'magang', 'super_admin'].includes(profile.role)) {
         await supabase.auth.signOut();
         setErrorMsg(profile.error || 'Profil PSA akun ini belum tersedia.');
         return;
