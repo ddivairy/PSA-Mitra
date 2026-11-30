@@ -76,7 +76,8 @@ export const Footer: React.FC = () => {
               <ul className="mt-4 space-y-1 text-sm">
                 <li><Link href={PUBLIC_ROUTES.about} className="inline-flex min-h-11 items-center hover:text-[var(--public-blue)]">Prinsip Platform</Link></li>
                 <li><span className="inline-flex min-h-11 items-center text-[var(--public-muted)]">Kode Etik Relawan <span className="ml-1 text-xs font-normal">(Segera hadir)</span></span></li>
-                <li><span className="inline-flex min-h-11 items-center text-[var(--public-muted)]">Kebijakan Privasi Data <span className="ml-1 text-xs font-normal">(Segera hadir)</span></span></li>
+                <li><Link href={PUBLIC_ROUTES.legalPrivacy} className="inline-flex min-h-11 items-center hover:text-[var(--public-blue)]">Kebijakan Privasi Data</Link></li>
+                <li><Link href={PUBLIC_ROUTES.legalTerms} className="inline-flex min-h-11 items-center hover:text-[var(--public-blue)]">Ketentuan Penggunaan</Link></li>
                 <li><span className="inline-flex min-h-11 items-center text-[var(--public-muted)]">Standar Keselamatan Kerja <span className="ml-1 text-xs font-normal">(Segera hadir)</span></span></li>
               </ul>
             </div>

@@ -6,6 +6,8 @@ export const PUBLIC_ROUTES = {
   becomePartner: '/menjadi-mitra',
   registerVolunteer: '/daftar-relawan',
   registerPartner: '/pengajuan-mitra',
+  legalPrivacy: '/kebijakan-privasi',
+  legalTerms: '/ketentuan-penggunaan',
 } as const;
 
 export const PUBLIC_NAV_ITEMS = [

@@ -6,6 +6,8 @@ import { ArrowLeft, ArrowRight, Building2, CheckCircle2, FileText, Mail, Phone, 
 import { Reveal } from './ui/Reveal';
 import { Stepper } from '@/src/components/ui/Stepper';
 import { Button } from '@/src/components/ui/Button';
+import { LEGAL_CONTACT_EMAIL, LEGAL_VERSION } from '@/lib/legal/consent.mjs';
+import { PUBLIC_ROUTES } from '../../lib/public-navigation';
 
 function RegistrationFrame({ title, description, eyebrow, children }: { title: string; description: string; eyebrow: string; children: React.ReactNode }) {
   return (
@@ -155,6 +157,7 @@ export function PartnerRegistrationPage() {
   const [form, setForm] = useState<PartnerForm>(emptyForm);
   const [document, setDocument] = useState<File | null>(null);
   const [terms, setTerms] = useState(false);
+  const [legalConsentAccepted, setLegalConsentAccepted] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [submittedEmail, setSubmittedEmail] = useState('');
@@ -271,6 +274,11 @@ export function PartnerRegistrationPage() {
     // Validate all previous steps before submit
     for (const s of [0, 1, 2]) { if (!validateStep(s)) { setStep(s); setError('Periksa kembali isian pada langkah yang ditandai.'); return; } }
     if (!terms) { setError('Mohon setujui Ketentuan Layanan Kemitraan sebelum mengirim.'); return; }
+    if (!legalConsentAccepted) {
+      setFieldErrors((current) => ({ ...current, legalConsentAccepted: 'Anda harus menyetujui Kebijakan Privasi dan Ketentuan Penggunaan sebelum mengirim.' }));
+      setError('Mohon setujui Kebijakan Privasi dan Ketentuan Penggunaan sebelum mengirim.');
+      return;
+    }
     setBusy(true);
     try {
       const data = new FormData();
@@ -284,6 +292,7 @@ export function PartnerRegistrationPage() {
       Object.entries(payload).forEach(([key, value]) => data.set(key, value));
       data.set('company_fax', '');
       data.set('submitted_at', String(Date.now()));
+      data.set('legalConsentAccepted', 'true');
       if (document) data.set('document', document);
       const response = await fetch('/api/public/partnership-applications', { method: 'POST', body: data });
       const result = await response.json();
@@ -502,10 +511,47 @@ export function PartnerRegistrationPage() {
                         </div>
                       </div>
 
+                      <div className="rounded-xl border border-[var(--public-line)] bg-[#f7fbff] p-4 text-sm">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <h2 className="font-semibold text-[var(--public-navy)]">Sebelum mengirim, ketahui penggunaan data Anda</h2>
+                          <span className="rounded-full bg-[var(--public-blue-soft)] px-2.5 py-1 text-xs font-semibold text-[var(--public-navy)]">Versi {LEGAL_VERSION}</span>
+                        </div>
+                        <ul className="mt-3 list-disc space-y-1.5 pl-5 text-[var(--public-muted)]">
+                          <li><strong className="font-semibold text-[var(--public-navy)]">Data yang dikumpulkan:</strong> nama organisasi, data PIC (nama, jabatan, WhatsApp, email kerja), dan dokumen pendukung yang Anda unggah.</li>
+                          <li><strong className="font-semibold text-[var(--public-navy)]">Tujuan pemrosesan:</strong> meninjau, memverifikasi, dan menindaklanjuti pengajuan kemitraan ini.</li>
+                          <li><strong className="font-semibold text-[var(--public-navy)]">Siapa yang melihat:</strong> admin dan pengelola PSA yang berwenang, serta penyedia layanan teknologi yang membantu menjalankan proses ini. Data PIC dan dokumen tidak ditampilkan kepada publik.</li>
+                          <li><strong className="font-semibold text-[var(--public-navy)]">Penghapusan data:</strong> hubungi <a href={`mailto:${LEGAL_CONTACT_EMAIL}`} className="font-semibold text-[var(--public-blue)] underline underline-offset-2">{LEGAL_CONTACT_EMAIL}</a> untuk meminta akses, koreksi, atau penghapusan data.</li>
+                        </ul>
+                      </div>
+
                       <label className="flex items-start gap-3 rounded-xl border border-[var(--public-line)] bg-[#f7fbff] p-4 text-sm text-[var(--public-muted)]">
                         <input type="checkbox" checked={terms} onChange={e => { setTerms(e.target.checked); if (e.target.checked) setError(''); }} className="mt-1 h-4 w-4 rounded border-slate-300 text-[var(--public-blue)]" />
                         <span>Saya berwenang mewakili organisasi ini dan menyetujui Ketentuan Kemitraan PSA. <span className="text-rose-500">*</span></span>
                       </label>
+
+                      <div>
+                        <label className="flex items-start gap-3 rounded-xl border border-[var(--public-line)] bg-white p-4 text-sm text-[var(--public-muted)]">
+                          <input
+                            type="checkbox"
+                            checked={legalConsentAccepted}
+                            onChange={(e) => {
+                              setLegalConsentAccepted(e.target.checked);
+                              setFieldErrors((current) => {
+                                if (!current.legalConsentAccepted) return current;
+                                const next = { ...current };
+                                delete next.legalConsentAccepted;
+                                return next;
+                              });
+                              if (e.target.checked) setError('');
+                            }}
+                            aria-invalid={Boolean(fieldErrors.legalConsentAccepted)}
+                            aria-describedby={fieldErrors.legalConsentAccepted ? 'legal-consent-error' : undefined}
+                            className="mt-1 h-4 w-4 rounded border-slate-300 text-[var(--public-blue)]"
+                          />
+                          <span>Saya telah membaca dan menyetujui <Link href={PUBLIC_ROUTES.legalTerms} target="_blank" rel="noopener noreferrer" className="font-semibold text-[var(--public-blue)] underline underline-offset-2">Ketentuan Penggunaan</Link> dan <Link href={PUBLIC_ROUTES.legalPrivacy} target="_blank" rel="noopener noreferrer" className="font-semibold text-[var(--public-blue)] underline underline-offset-2">Kebijakan Privasi</Link>, memahami bahwa data penanggung jawab (PIC) dan dokumen yang saya kirim akan diproses untuk meninjau pengajuan ini, dan saya berwenang menyampaikan data tersebut. <span className="text-rose-500">*</span></span>
+                        </label>
+                        {fieldErrors.legalConsentAccepted && <p id="legal-consent-error" className="mt-2 text-sm text-rose-600">{fieldErrors.legalConsentAccepted}</p>}
+                      </div>
                     </div>
                   )}
 
@@ -519,7 +565,7 @@ export function PartnerRegistrationPage() {
                       {step < 3 ? (
                         <Button type="button" onClick={goNext} iconRight={<ArrowRight size={16} aria-hidden="true" />}>Lanjut</Button>
                       ) : (
-                        <Button type="submit" loading={busy} iconRight={!busy ? <Send size={16} aria-hidden="true" /> : undefined}>
+                        <Button type="submit" loading={busy} disabled={!legalConsentAccepted} iconRight={!busy ? <Send size={16} aria-hidden="true" /> : undefined}>
                           {busy ? 'Mengirim...' : 'Kirim Pengajuan Mitra'}
                         </Button>
                       )}

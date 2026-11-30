@@ -29,6 +29,7 @@ Pada database kosong yang memang disiapkan untuk PSA, jalankan melalui Supabase 
 13. `20261128000000_allow_super_admin_in_psa_admin_rls.sql`
 14. `20261128000100_grant_service_role_public_schema.sql`
 15. `20261130000000_harden_public_directory_and_baseline_policies.sql`
+16. `20261201000000_add_partnership_legal_consent.sql`
 
 `supabase/seed.sql` tidak termasuk urutan ini. Gunakan hanya untuk development lokal yang menghendaki data contoh.
 
@@ -68,8 +69,15 @@ select table_name, column_name
 from information_schema.columns
 where table_schema = 'public'
   and table_name in ('published_program_directory', 'public_program_status_history')
-  and column_name in ('pic_name', 'pic_contact', 'execution_status', 'public_announcement')
+     and column_name in ('pic_name', 'pic_contact', 'execution_status', 'public_announcement')
 order by table_name, column_name;
+
+select column_name, data_type, is_nullable
+from information_schema.columns
+where table_schema = 'public'
+  and table_name = 'partnership_applications'
+  and column_name in ('privacy_consent_at', 'legal_version')
+order by column_name;
 ```
 
 5. Pastikan bucket dokumen (`partner-documents`, `program-reports`) tetap private, bucket `program-media` public hanya untuk gambar sampul, dan cek policy RLS untuk role admin/mitra/publik.
@@ -81,6 +89,7 @@ order by table_name, column_name;
 - Jalankan hanya file di `supabase/migrations/`. Lewati `supabase/seed.sql`.
 - Jangan jalankan `20261015000001_seed_initial_data.sql` atau `20261120000000_seed_dummy_catalog.sql` karena keduanya bukan lagi migration dan berisi data contoh.
 - Pastikan `20261130000000_harden_public_directory_and_baseline_policies.sql` sudah diterapkan sebelum view publik dianggap aman.
+- Pastikan `20261201000000_add_partnership_legal_consent.sql` sudah diterapkan sebelum form publik menerima persetujuan hukum. Kolom baru nullable untuk pengajuan lama.
 - Verifikasi `published_program_directory` tidak memiliki `pic_name` atau `pic_contact`, dan `public_program_status_history` tersedia untuk katalog publik.
 - Verifikasi tidak ada policy `"Enable access for ..."` yang tersisa pada tabel publik dan `current_user_is_psa_admin()` tidak dapat dieksekusi oleh `anon`.
 - Jangan menghapus data produksi. Pemulihan memakai backup atau forward-only migration yang ditinjau terhadap skema aktual.
@@ -95,3 +104,4 @@ Perubahan ini menambah kolom, tabel, RPC, bucket, dan mengganti definisi public 
 - `SUPABASE_SERVICE_ROLE_KEY` hanya tersedia di server runtime; jangan menaruhnya di variabel `NEXT_PUBLIC_*`.
 - Email Gmail memerlukan `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REFRESH_TOKEN`, dan `GMAIL_FROM` di server. Tanpa variabel ini, pengiriman yang dipicu admin tercatat gagal; aplikasi tidak mengklaim email terkirim.
 - Portal relawan nonaktif kecuali `NEXT_PUBLIC_PORTAL_VOLUNTEER_ENABLED=true`; mengubah flag ini tidak membuka portal mitra.
+- Set `NEXT_PUBLIC_NOINDEX=true` untuk staging atau preview agar `robots` menolak semua crawler, lalu set `false` untuk rilis penuh.

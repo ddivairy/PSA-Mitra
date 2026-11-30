@@ -2,13 +2,15 @@ import '@/styles/globals.css';
 import type { Metadata } from 'next';
 import { AppProvider } from '@/src/context/AppContext';
 
+const noindex = process.env.NEXT_PUBLIC_NOINDEX === 'true';
+
 export const metadata: Metadata = {
   title: {
     default: 'PSA Partnership Platform | Kemitraan & Relawan PSA',
     template: '%s | PSA Partnership Platform',
   },
   description: 'Platform resmi manajemen kemitraan dan relawan PSA. Pendaftaran volunteer, pengajuan kemitraan baru, kolaborasi program, dan tracking aplikasi terpadu.',
-  robots: { index: false, follow: false },
+  robots: { index: !noindex, follow: !noindex },
 };
 
 export default function RootLayout({

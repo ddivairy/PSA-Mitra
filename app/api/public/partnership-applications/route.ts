@@ -2,6 +2,7 @@ import { createServiceSupabase } from '@/lib/supabase/server-db';
 import { validateUploadedFile } from '@/lib/file-signature.mjs';
 import { checkStorageQuota, releaseStorageQuota } from '@/lib/storage-quota.mjs';
 import { checkFormTiming, checkRateLimit, clientIpFromHeaders, rateLimitResponse } from '@/lib/rate-limit.mjs';
+import { hasLegalConsent, LEGAL_VERSION } from '@/lib/legal/consent.mjs';
 
 export const runtime = 'nodejs';
 const types = ['corporate', 'foundation', 'community', 'university', 'school'];
@@ -40,6 +41,10 @@ export async function POST(request: Request) {
   const timing = checkFormTiming(form.get('company_fax'), form.get('submitted_at'));
   if (!timing.ok) return Response.json({ error: timing.error }, { status: 400 });
 
+  if (!hasLegalConsent(form.get('legalConsentAccepted'))) {
+    return Response.json({ error: 'Anda harus menyetujui Kebijakan Privasi dan Ketentuan Penggunaan sebelum mengirim.' }, { status: 400 });
+  }
+
   if (!fields.pic_name || !fields.organization_name || !fields.pic_email || !fields.pic_phone || !fields.sector || !fields.province || !fields.city || !fields.pic_role || !types.includes(fields.organization_type) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(fields.pic_email)) {
     return Response.json({ error: 'Lengkapi data wajib dan gunakan email yang valid.' }, { status: 400 });
   }
@@ -63,7 +68,12 @@ export async function POST(request: Request) {
     return Response.json({ error: 'Pengajuan aktif atau akun mitra dengan email ini sudah tersedia.' }, { status: 409 });
   }
 
-  const { data: application, error } = await db.from('partnership_applications').insert(fields).select('id').single();
+  const insertion = {
+    ...fields,
+    privacy_consent_at: new Date().toISOString(),
+    legal_version: LEGAL_VERSION,
+  };
+  const { data: application, error } = await db.from('partnership_applications').insert(insertion).select('id').single();
   if (error || !application) {
     if (bytes) releaseStorageQuota(`partnership:${fields.pic_email}`, bytes.length);
     if (error?.code === '23505') return Response.json({ error: 'Pengajuan aktif atau akun mitra dengan email ini sudah tersedia.' }, { status: 409 });

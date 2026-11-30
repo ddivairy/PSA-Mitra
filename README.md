@@ -49,6 +49,9 @@ Setelah seed berhasil, statistik beranda harus menampilkan 11 program terbuka, 6
 - Jangan jalankan `supabase/seed.sql` pada database production atau database existing yang tidak menghendaki data contoh.
 - Kedua file seed lama, `20261015000001_seed_initial_data.sql` dan `20261120000000_seed_dummy_catalog.sql`, sudah dihapus dari urutan migration dan tidak boleh dipakai sebagai migration produksi.
 - Terapkan `20261130000000_harden_public_directory_and_baseline_policies.sql` setelah migration sebelumnya, lalu verifikasi view publik tidak lagi mengekspos `pic_name` atau `pic_contact`.
+- Terapkan `20261201000000_add_partnership_legal_consent.sql` setelah migration hardening. Kolom `privacy_consent_at` dan `legal_version` bersifat nullable sehingga pengajuan lama tetap valid.
+- Set `NEXT_PUBLIC_NOINDEX=true` untuk staging atau preview dan `false` untuk rilis penuh.
+- Halaman `/kebijakan-privasi` dan `/ketentuan-penggunaan` dibaca dari `content/legal/`. Perubahan isi dokumen perlu tinjauan hukum terlebih dahulu.
 - Jangan menghapus data production dalam migration ini.
 
 Untuk mengulang seed dari awal:
