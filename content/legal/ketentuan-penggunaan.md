@@ -2,11 +2,11 @@
 
 **PSA Partnership Platform**
 
-Versi 1.0 (draf untuk masa percobaan) · Berlaku sejak «ISI: tanggal berlaku»
+Versi 1.0 (draf untuk masa percobaan) · Berlaku sejak 1 Desember 2026
 
 ## 1. Pendahuluan
 
-Ketentuan Penggunaan ini mengatur penggunaan PSA Partnership Platform ("Platform"), situs web yang dikelola oleh «ISI: nama yayasan atau organisasi pengelola» ("PSA", "kami") untuk mempertemukan organisasi mitra dengan relawan dan memfasilitasi program kolaborasi sosial.
+Ketentuan Penggunaan ini mengatur penggunaan PSA Partnership Platform ("Platform"), situs web yang dikelola oleh Punya Skill Akademi ("PSA", "kami") untuk mempertemukan organisasi mitra dengan relawan dan memfasilitasi program kolaborasi sosial.
 
 Dengan mengakses Platform, mengajukan kemitraan, membuat atau memakai akun, atau mencentang kotak persetujuan, Anda menyatakan telah membaca, memahami, dan menyetujui ketentuan ini beserta Kebijakan Privasi kami. Jika Anda tidak setuju, mohon tidak memakai Platform.
 
@@ -54,7 +54,7 @@ Mitra menyatakan dan menjamin bahwa:
 Relawan menyatakan dan berjanji bahwa:
 
 1. data yang diisi pada formulir adalah benar dan terbaru;
-2. akan mengikuti Program yang dilamar dengan itikad baik, mematuhi arahan keselamatan dari Mitra, dan menghormati Kode Etik Relawan serta Standar Keselamatan Kerja yang ditetapkan PSA atau Mitra «ISI: sesuaikan jika dokumen tersebut sudah tersedia»; dan
+2. akan mengikuti Program yang dilamar dengan itikad baik, mematuhi arahan keselamatan dari Mitra, dan menghormati Kode Etik Relawan serta Standar Keselamatan Kerja yang ditetapkan PSA atau Mitra PSA; dan
 3. akan memberi tahu Mitra sedini mungkin apabila berhalangan hadir.
 
 ## 8. Larangan
@@ -104,10 +104,10 @@ PSA dapat mengubah ketentuan ini sewaktu-waktu. Versi terbaru dipublikasikan pad
 
 ## 17. Hukum yang berlaku dan penyelesaian sengketa
 
-Ketentuan ini tunduk pada hukum Republik Indonesia. Sengketa yang timbul diupayakan diselesaikan terlebih dahulu secara musyawarah. Jika tidak tercapai kesepakatan, sengketa diselesaikan melalui «ISI: pengadilan negeri atau lembaga penyelesaian sengketa, misalnya Pengadilan Negeri di kota domisili pengelola».
+Ketentuan ini tunduk pada hukum Republik Indonesia. Sengketa yang timbul diupayakan diselesaikan terlebih dahulu secara musyawarah. Jika tidak tercapai kesepakatan, sengketa diselesaikan melalui Pengadilan Negeri Bandung Kelas IA Khusus.
 
 ## 18. Kontak
 
-**«ISI: nama yayasan atau organisasi pengelola»**
-Email: «ISI: alamat email»
-Alamat: «ISI: alamat lengkap»
+**Punya Skill Akademi**
+Email: psa.smarthq@gmail.com
+Alamat: Punya Skill Akademi HQ, Jl. Puri Ayu Pratama No.Kavling 9A, Sukamiskin, Kec. Arcamanik, Kota Bandung, Jawa Barat 40293

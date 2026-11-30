@@ -2,20 +2,20 @@
 
 **PSA Partnership Platform**
 
-Versi 1.0 (draf untuk masa percobaan) · Berlaku sejak «ISI: tanggal berlaku»
+Versi 1.0 (draf untuk masa percobaan) · Berlaku sejak 1 Desember 2026
 
 ## 1. Tentang kebijakan ini
 
-Kebijakan Privasi ini menjelaskan bagaimana «ISI: nama yayasan atau organisasi pengelola» ("PSA", "kami") mengumpulkan, menggunakan, menyimpan, membagikan, dan melindungi data pribadi Anda ketika Anda memakai PSA Partnership Platform ("Platform"), yaitu situs web kemitraan antara organisasi mitra dan relawan.
+Kebijakan Privasi ini menjelaskan bagaimana Punya Skill Akademi ("PSA", "kami") mengumpulkan, menggunakan, menyimpan, membagikan, dan melindungi data pribadi Anda ketika Anda memakai PSA Partnership Platform ("Platform"), yaitu situs web kemitraan antara organisasi mitra dan relawan.
 
 Dalam hal data pribadi yang diproses melalui Platform, PSA bertindak sebagai pengendali data pribadi. Kami memproses data pribadi sesuai dengan Undang-Undang Nomor 27 Tahun 2022 tentang Pelindungan Data Pribadi dan peraturan pelaksanaannya, serta peraturan perundang-undangan lain yang berlaku di Indonesia.
 
 **Pengelola dan kontak:**
 
-- Nama: «ISI: nama yayasan atau organisasi pengelola»
-- Alamat: «ISI: alamat lengkap»
-- Penanggung jawab pelindungan data: «ISI: nama atau jabatan»
-- Email kontak untuk urusan data pribadi: «ISI: alamat email»
+- Nama: Punya Skill Akademi
+- Alamat: Punya Skill Akademi HQ, Jl. Puri Ayu Pratama No.Kavling 9A, Sukamiskin, Kec. Arcamanik, Kota Bandung, Jawa Barat 40293
+- Penanggung jawab pelindungan data: Muhammad Fadil Tallei - IT & Web Support
+- Email kontak untuk urusan data pribadi: psa.smarthq@gmail.com
 
 Dengan memakai Platform dan, untuk pemrosesan yang memerlukannya, memberikan persetujuan melalui kotak persetujuan yang tersedia, Anda menyatakan telah membaca dan memahami kebijakan ini. Jika Anda tidak setuju, mohon jangan menyampaikan data pribadi melalui Platform.
 
@@ -67,12 +67,12 @@ Kami tidak menjual data pribadi Anda. Data hanya dapat diakses atau dibagikan ke
 
 - **Admin dan pengelola PSA** yang berwenang meninjau pengajuan, mengelola program, dan menjaga keamanan Platform, dengan hak akses yang dibatasi sesuai peran.
 - **Organisasi mitra**, untuk data relawan yang melamar program milik mitra tersebut, sebatas yang diperlukan untuk menjalankan program.
-- **Penyedia layanan teknologi** yang membantu kami mengoperasikan Platform, yaitu penyedia basis data, autentikasi, dan penyimpanan berkas («ISI: Supabase, atau penyedia yang dipakai»), penyedia hosting aplikasi («ISI: Vercel, atau penyedia yang dipakai»), serta penyedia layanan email («ISI: Google/Gmail, atau penyedia yang dipakai»). Mereka memproses data atas nama kami dan wajib menjaga keamanannya.
+- **Penyedia layanan teknologi** yang membantu kami mengoperasikan Platform, yaitu penyedia basis data, autentikasi, dan penyimpanan berkas (Supabase), penyedia hosting aplikasi (Vercel), serta penyedia layanan email (Gmail). Mereka memproses data atas nama kami dan wajib menjaga keamanannya.
 - **Pihak berwenang**, apabila diwajibkan oleh peraturan perundang-undangan atau perintah yang sah.
 
 ## 6. Transfer data ke luar Indonesia
 
-Server penyedia layanan teknologi kami dapat berada di luar Indonesia («ISI: wilayah server basis data, misalnya Singapura, dan wilayah hosting»). Jika data Anda diproses di luar wilayah Indonesia, kami memastikan penyedia tersebut menerapkan tingkat pelindungan data yang memadai dan sesuai dengan ketentuan peraturan perundang-undangan yang berlaku.
+Server penyedia layanan teknologi kami dapat berada di luar Indonesia (Singapura). Jika data Anda diproses di luar wilayah Indonesia, kami memastikan penyedia tersebut menerapkan tingkat pelindungan data yang memadai dan sesuai dengan ketentuan peraturan perundang-undangan yang berlaku.
 
 ## 7. Berapa lama kami menyimpan data
 
@@ -80,11 +80,11 @@ Kami menyimpan data hanya selama diperlukan untuk tujuan di atas. Jangka waktu b
 
 | Jenis data | Jangka penyimpanan |
 |---|---|
-| Pengajuan kemitraan yang ditolak | «ISI: usulan 12 bulan» sejak keputusan, lalu dihapus atau dianonimkan |
-| Pengajuan dan dokumen mitra yang disetujui | Selama kemitraan berlangsung, dan «ISI: usulan 24 bulan» setelah kemitraan berakhir |
-| Akun yang dinonaktifkan | «ISI: usulan 12 bulan» sejak penonaktifan, lalu dihapus |
-| Catatan aktivitas (audit) dan log email | «ISI: usulan 24 bulan» |
-| Data lamaran relawan | «ISI: usulan 12 bulan» setelah program berakhir |
+| Pengajuan kemitraan yang ditolak | 12 bulan sejak keputusan, lalu dihapus atau dianonimkan |
+| Pengajuan dan dokumen mitra yang disetujui | Selama kemitraan berlangsung, dan 24 bulan setelah kemitraan berakhir |
+| Akun yang dinonaktifkan | 12 bulan sejak penonaktifan, lalu dihapus |
+| Catatan aktivitas (audit) dan log email | 24 bulan |
+| Data lamaran relawan | 12 bulan setelah program berakhir |
 
 Data dapat disimpan lebih lama jika diwajibkan oleh peraturan perundang-undangan atau diperlukan untuk menyelesaikan sengketa.
 
@@ -109,7 +109,7 @@ Sesuai peraturan perundang-undangan yang berlaku, Anda berhak untuk:
 - menunda atau membatasi pemrosesan data pribadi Anda sesuai tujuan pemrosesan; dan
 - mengajukan gugatan dan menerima ganti rugi atas pelanggaran pemrosesan data pribadi Anda, sesuai ketentuan yang berlaku.
 
-**Cara menggunakan hak:** kirim permintaan ke «ISI: alamat email kontak» dengan menyebutkan nama, email akun, dan hak yang Anda ajukan. Kami dapat meminta Anda membuktikan identitas sebelum memproses permintaan. Kami berupaya menanggapi dalam waktu «ISI: usulan 14 hari kerja» dan akan menjelaskan alasan jika permintaan tidak dapat dipenuhi seluruhnya.
+**Cara menggunakan hak:** kirim permintaan ke psa.smarthq@gmail.com dengan menyebutkan nama, email akun, dan hak yang Anda ajukan. Kami dapat meminta Anda membuktikan identitas sebelum memproses permintaan. Kami berupaya menanggapi dalam waktu 14 hari kerja dan akan menjelaskan alasan jika permintaan tidak dapat dipenuhi seluruhnya.
 
 Menarik persetujuan dapat berarti kami tidak dapat melanjutkan layanan yang bergantung pada data tersebut, misalnya peninjauan pengajuan atau pengelolaan akun mitra. Penarikan persetujuan tidak memengaruhi pemrosesan yang telah dilakukan sebelumnya secara sah.
 
@@ -125,8 +125,8 @@ Kami dapat memperbarui kebijakan ini sewaktu-waktu, misalnya ketika Platform men
 
 Pertanyaan, permintaan, atau pengaduan terkait data pribadi dapat disampaikan kepada:
 
-**«ISI: nama yayasan atau organisasi pengelola»**
-Email: «ISI: alamat email»
-Alamat: «ISI: alamat lengkap»
+**Punya Skill Akademi**
+Email: psa.smarthq@gmail.com
+Alamat: Punya Skill Akademi HQ, Jl. Puri Ayu Pratama No.Kavling 9A, Sukamiskin, Kec. Arcamanik, Kota Bandung, Jawa Barat 40293
 
 Jika Anda menilai pengaduan Anda belum ditangani dengan baik, Anda dapat menyampaikannya kepada lembaga atau otoritas pelindungan data pribadi yang berwenang sesuai peraturan perundang-undangan yang berlaku.
