@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, CalendarDays, MapPin, Users, CheckCircle2, Info, Building2, Clock3, Calendar, Target, ListChecks, Accessibility } from 'lucide-react';
-import type { Program } from '@/src/types';
+import type { Program, PublicProgram } from '@/src/types';
 import { VolunteerApplyModal } from '@/src/components/volunteer/VolunteerApplyModal';
 import { useApp } from '@/src/context/AppContext';
 import { Reveal } from './ui/Reveal';
@@ -33,7 +33,7 @@ function daysUntil(dateStr: string, todayStr: string | null) {
   return Math.round((Date.UTC(y, m - 1, d) - Date.UTC(ty, tm - 1, td)) / 86400000);
 }
 
-export function PublicProgramDetail({ program }: { program: Program }) {
+export function PublicProgramDetail({ program }: { program: PublicProgram }) {
   const { role } = useApp();
   const [applying, setApplying] = useState(false);
   const [todayStr, setTodayStr] = useState<string | null>(null);
@@ -111,11 +111,6 @@ export function PublicProgramDetail({ program }: { program: Program }) {
                     <p className="mt-2 text-sm text-[var(--public-muted)]">{quotaPct}% kuota terisi{isFull ? ' · kuota penuh' : ''}</p>
                   </>
                 ) : <p className="mt-3 text-sm text-[var(--public-muted)]">Program ini terbuka tanpa batas kuota tetap.</p>}
-                <div className="mt-5 rounded-xl border border-[var(--public-line)] bg-[#f7fbff] p-4 text-sm text-[var(--public-muted)]">
-                  <p className="font-semibold text-[var(--public-navy)]">Narahubung</p>
-                  <p className="mt-1">{program.picName || 'Belum dicantumkan'}</p>
-                  <p className="text-[var(--public-muted)]">{program.picContact || 'Kontak akan diinformasikan oleh penyelenggara.'}</p>
-                </div>
               </div>
             </Reveal>
 
@@ -207,7 +202,7 @@ export function PublicProgramDetail({ program }: { program: Program }) {
 
       {!workspacePath && (
         <VolunteerApplyModal
-          program={program}
+          program={program as Program}
           isOpen={applying}
           onClose={() => setApplying(false)}
           onSuccess={status => {

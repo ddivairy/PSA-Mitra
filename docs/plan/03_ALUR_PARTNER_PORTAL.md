@@ -97,7 +97,7 @@ Formulir 4 langkah terstruktur untuk verifikasi kredibilitas institusi:
    - *Target Dampak*: Target capaian kelompok penerima manfaat.
    - *Kontribusi yang Ditawarkan*: Bentuk fasilitas (pendanaan bibit, modul belajar, konsumsi relawan).
    - *Dropzone Dokumen Pendukung*:
-     - Komponen upload interaktif dengan format file PDF (Maks. 5 MB).
+      - Komponen upload interaktif dengan format file PDF/JPG/PNG (Maks. 10 MB).
      - Daftar dokumen yang sudah terunggah dengan metadata nama file, ukuran, tanggal unggah, dan tombol hapus/ganti berkas sebelum submit.
      - Simulasi berkas resmi (Akta Pendirian, NIB, SK Kemenkumham, Surat Komitmen).
 

@@ -20,8 +20,8 @@ import { createClientSupabaseClient } from '../../lib/supabase/client';
 interface AppContextType {
   role: UserRole;
   currentUser: User | null;
-  setRole: (role: UserRole) => void;
   setAuthenticatedUser: (user: User, organization?: PartnerOrganization) => void;
+  clearProfile: () => void;
   users: User[];
   volunteerProfile: VolunteerProfile;
   partners: PartnerOrganization[];
@@ -42,10 +42,7 @@ interface AppContextType {
   refreshPublicDirectory: () => Promise<void>;
 
   // Auth actions
-  loginAsUser: (userId: string) => void;
   logoutToPublic: () => void;
-  registerVolunteerAccount: (data: { name: string; email: string; phone: string; password?: string }) => { success: boolean; user: User };
-  registerPartnerAccount: (data: { picName: string; email: string; phone: string; orgName: string; password?: string }) => { success: boolean; user: User; org: PartnerOrganization };
   verifyCurrentUserEmail: () => void;
 
   // Volunteer actions
@@ -214,17 +211,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // Derived current user
   const currentUser = users.find(u => u.id === currentUserId) || null;
 
-  const usersRef = useRef(users);
-  useEffect(() => { usersRef.current = users; }, [users]);
-
-  const setRole = useCallback((newRole: UserRole) => {
-    setRoleState(newRole);
-    if (newRole === 'public') {
-      setCurrentUserId(null);
-      return;
-    }
-    const match = usersRef.current.find(u => u.role === newRole);
-    if (match) setCurrentUserId(match.id);
+  const clearProfile = useCallback(() => {
+    setUsers([]);
+    setPartners([]);
+    setCurrentUserId(null);
+    setRoleState('public');
   }, []);
 
   const setAuthenticatedUser = useCallback((user: User, organization?: PartnerOrganization) => {
@@ -235,19 +226,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setRoleState(user.role);
   }, []);
 
-  const loginAsUser = (userId: string) => {
-    const u = users.find(user => user.id === userId);
-    if (u) {
-      setCurrentUserId(u.id);
-      setRoleState(u.role);
-    }
-  };
-
   const logoutToPublic = () => {
     const supabase = createClientSupabaseClient();
     if (supabase) void supabase.auth.signOut();
-    setCurrentUserId(null);
-    setRoleState('public');
+    clearProfile();
   };
 
   const addAuditLog = (
@@ -265,7 +247,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         hour: '2-digit',
         minute: '2-digit',
       }),
-      actorName: currentUser ? currentUser.name : 'Sistem / Tamu',
+      actorName: currentUser ? currentUser.name : 'Sistem',
       actorRole: role,
       action,
       entityType,
@@ -288,92 +270,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setNotifications(prev => [newNotif, ...prev]);
   };
 
-  const registerVolunteerAccount = (data: { name: string; email: string; phone: string }) => {
-    const newUserId = `user-vol-${Date.now()}`;
-    const newUser: User = {
-      id: newUserId,
-      name: data.name,
-      email: data.email,
-      phone: data.phone,
-      role: 'volunteer',
-      verified: false,
-    };
-    setUsers(prev => [...prev, newUser]);
-    
-    // Create blank profile
-    const newProfile: VolunteerProfile = {
-      id: `vp-${Date.now()}`,
-      userId: newUserId,
-      fullName: data.name,
-      province: 'DKI Jakarta',
-      city: 'Jakarta Selatan',
-      interests: [],
-      skills: [],
-    };
-    setVolunteerProfile(newProfile);
-    setCurrentUserId(newUserId);
-    setRoleState('volunteer');
-
-    addAuditLog('VOLUNTEER_REGISTER', 'user', newUserId, `Pendaftaran akun relawan baru: ${data.name}`);
-    return { success: true, user: newUser };
-  };
-
-  const registerPartnerAccount = (data: { picName: string; email: string; phone: string; orgName: string }) => {
-    const newUserId = `user-part-${Date.now()}`;
-    const newOrgId = `org-${Date.now()}`;
-
-    const newOrg: PartnerOrganization = {
-      id: newOrgId,
-      userId: newUserId,
-      name: data.orgName,
-      type: 'foundation',
-      sector: 'Pendidikan & Sosial',
-      description: '',
-      address: '',
-      province: 'DKI Jakarta',
-      city: 'Jakarta Pusat',
-      picName: data.picName,
-      picRole: 'Perwakilan Organisasi',
-      picPhone: data.phone,
-      picEmail: data.email,
-      collaborationReason: '',
-      collaborationFocus: [],
-      collaborationObjective: '',
-      targetImpact: '',
-      offeredContribution: '',
-      collaborationPeriod: '6 Bulan',
-      documents: [],
-      status: 'draft',
-      history: [
-        {
-          status: 'draft',
-          date: new Date().toLocaleString('id-ID'),
-          actor: data.picName,
-          note: 'Akun organisasi dibuat',
-        },
-      ],
-      createdAt: new Date().toISOString().split('T')[0],
-    };
-
-    const newUser: User = {
-      id: newUserId,
-      name: data.picName,
-      email: data.email,
-      phone: data.phone,
-      role: 'partner',
-      verified: false,
-      orgId: newOrgId,
-    };
-
-    setUsers(prev => [...prev, newUser]);
-    setPartners(prev => [newOrg, ...prev]);
-    setCurrentUserId(newUserId);
-    setRoleState('partner');
-
-    addAuditLog('PARTNER_ACCOUNT_CREATED', 'user', newUserId, `Akun mitra dibuat untuk organisasi ${data.orgName}`);
-    return { success: true, user: newUser, org: newOrg };
-  };
-
   const verifyCurrentUserEmail = () => {
     if (!currentUser) return;
     setUsers(prev => prev.map(u => u.id === currentUser.id ? { ...u, verified: true } : u));
@@ -385,12 +281,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const applyToProgram = (programId: string, motivation: string, answers: Record<string, string>) => {
+    if (!currentUser) return { success: false, message: 'Sesi relawan tidak ditemukan. Masuk terlebih dahulu.' };
     const prog = programs.find(p => p.id === programId);
     if (!prog) return { success: false, message: 'Program tidak ditemukan.' };
 
-    const activeUserId = currentUser?.id || 'user-vol-1';
-    const activeUserName = currentUser?.name || volunteerProfile.fullName || 'Relawan PSA';
-    const activeEmail = currentUser?.email || 'relawan@gmail.com';
+    const activeUserId = currentUser.id;
+    const activeUserName = currentUser.name;
+    const activeEmail = currentUser.email;
 
     // Duplicate check
     const existing = applications.find(a => a.programId === programId && a.volunteerId === activeUserId && a.status !== 'withdrawn');
@@ -410,7 +307,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       volunteerId: activeUserId,
       volunteerName: activeUserName,
       volunteerEmail: activeEmail,
-      volunteerPhone: currentUser?.phone || '081234567890',
+      volunteerPhone: currentUser.phone || '',
       volunteerGender: volunteerProfile.gender || 'male',
       volunteerCity: volunteerProfile.city || 'DKI Jakarta',
       volunteerProvince: volunteerProfile.province || 'DKI Jakarta',
@@ -448,6 +345,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const withdrawApplication = (applicationId: string) => {
+    if (!currentUser) return;
     setApplications(prev => prev.map(app => {
       if (app.id === applicationId) {
         const updated: VolunteerApplication = {
@@ -458,7 +356,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             {
               status: 'withdrawn',
               date: new Date().toLocaleString('id-ID'),
-              actor: currentUser ? currentUser.name : 'Relawan',
+              actor: currentUser.name,
               note: 'Pendaftaran dibatalkan oleh relawan',
             },
           ],
@@ -520,12 +418,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const submitPartnershipApplication = (orgId: string) => {
+    if (!currentUser) return;
     setPartners(prev => prev.map(org => {
       if (org.id === orgId) {
         const historyItem = {
           status: 'submitted',
           date: new Date().toLocaleString('id-ID'),
-          actor: currentUser ? currentUser.name : 'Mitra',
+          actor: currentUser.name,
           note: 'Pengajuan kemitraan resmi dikirimkan untuk peninjauan PSA',
         };
         return {
@@ -546,12 +445,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const resubmitPartnershipApplication = (orgId: string, updatedFields?: Partial<PartnerOrganization>) => {
+    if (!currentUser) return;
     setPartners(prev => prev.map(org => {
       if (org.id === orgId) {
         const historyItem = {
           status: 'submitted',
           date: new Date().toLocaleString('id-ID'),
-          actor: currentUser ? currentUser.name : 'Mitra',
+          actor: currentUser.name,
           note: 'Mitra telah memperbarui data dan mengirimkan ulang untuk review PSA',
         };
         return {
@@ -585,12 +485,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const reviewPartnership = (orgId: string, decision: 'approved' | 'revision_required' | 'rejected', notes?: string) => {
+    if (!currentUser) return;
     setPartners(prev => prev.map(org => {
       if (org.id === orgId) {
         const historyItem = {
           status: decision,
           date: new Date().toLocaleString('id-ID'),
-          actor: currentUser ? currentUser.name : 'Admin PSA',
+          actor: currentUser.name,
           note: notes || `Keputusan peninjauan: ${decision}`,
         };
         return {
@@ -696,8 +597,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       value={{
         role,
         currentUser,
-        setRole,
-      setAuthenticatedUser,
+        setAuthenticatedUser,
+        clearProfile,
         users,
         volunteerProfile,
         partners,
@@ -717,10 +618,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         publicDirectoryError,
         refreshPublicDirectory,
 
-        loginAsUser,
         logoutToPublic,
-        registerVolunteerAccount,
-        registerPartnerAccount,
         verifyCurrentUserEmail,
 
         updateVolunteerProfile,

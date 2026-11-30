@@ -47,7 +47,6 @@ export interface OrgDocument {
   size: string;
   uploadedAt: string;
   verificationStatus?: 'pending' | 'verified' | 'revision_required';
-  url?: string | null;
 }
 
 export interface StatusHistoryItem {
@@ -137,6 +136,8 @@ export interface Program {
   publicAnnouncement?: string;
   publicTimeline?: { status: ProgramExecutionStatus; announcement?: string; createdAt: string }[];
 }
+
+export type PublicProgram = Omit<Program, 'picName' | 'picContact'>;
 
 export type ApplicationStatus = 
   | 'submitted' 

@@ -1,9 +1,9 @@
 import { cache } from 'react';
 import { createServiceSupabase } from '@/lib/supabase/server-db';
-import type { Program } from '@/src/types';
+import type { PublicProgram } from '@/src/types';
 
 export type PublicProgramResult =
-  | { status: 'ready'; program: Program }
+  | { status: 'ready'; program: PublicProgram }
   | { status: 'missing' }
   | { status: 'unavailable' };
 
@@ -11,16 +11,18 @@ export const getPublicProgram = cache(async (id: string): Promise<PublicProgramR
   const db = createServiceSupabase();
   if (!db) return { status: 'unavailable' };
 
-  const { data, error } = await db.from('published_program_directory').select('*').eq('id', id).maybeSingle();
+  const { data, error } = await db.from('published_program_directory')
+    .select('id,partner_id,partner_name,title,category,summary,description,objectives,format,province,city,address,start_date,end_date,schedule,target_quota,enrolled_count,requirements,accessibility_info,deadline,proposal_status,published_status,image,created_at,execution_status,public_announcement')
+    .eq('id', id).maybeSingle();
   if (error) return { status: 'unavailable' };
   if (!data) return { status: 'missing' };
 
-  const { data: history, error: historyError } = await db.from('program_status_history')
-    .select('status,announcement,created_at').eq('program_id', id).eq('is_public', true)
+  const { data: history, error: historyError } = await db.from('public_program_status_history')
+    .select('status,public_announcement,created_at').eq('program_id', id)
     .order('created_at', { ascending: false }).limit(50);
   if (historyError) return { status: 'unavailable' };
 
-  const program: Program = {
+  const program: PublicProgram = {
     id: data.id,
     partnerId: data.partner_id,
     partnerName: data.partner_name,
@@ -41,8 +43,6 @@ export const getPublicProgram = cache(async (id: string): Promise<PublicProgramR
     requirements: data.requirements || [],
     accessibilityInfo: data.accessibility_info || undefined,
     deadline: data.deadline,
-    picName: data.pic_name || '',
-    picContact: data.pic_contact || '',
     proposalStatus: data.proposal_status,
     publishedStatus: data.published_status,
     image: data.image,
@@ -51,7 +51,7 @@ export const getPublicProgram = cache(async (id: string): Promise<PublicProgramR
     publicAnnouncement: data.public_announcement || undefined,
     publicTimeline: (history || []).map(event => ({
       status: event.status,
-      announcement: event.announcement || undefined,
+      announcement: event.public_announcement || undefined,
       createdAt: event.created_at,
     })),
   };

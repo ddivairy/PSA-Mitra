@@ -17,8 +17,8 @@ Catatan bug/celah non-kritis di luar cakupan Sesi 4c. Jangan diperbaiki di sesi 
   - **Dampak**: Batas upload sebelumnya 5MB, melebihi syarat 4c-1 (2MB). Diperbaiki dalam cakupan 4c-1.
   - **Usulan**: Pertahankan validasi MIME + signature + size di server.
 - **Lokasi**: `app/api/partner/organization/route.ts`
-  - **Dampak**: Perubahan nama organisasi/dokumen hukum perlu alur persetujuan admin sesuai 4c-1; endpoint lama mengizinkan update langsung. Perlu penanganan hati-hati agar tidak merusak alur existing.
-  - **Usulan**: Pisahkan field non-kritis (langsung simpan) dan kritis (ajukan perubahan/pending approval) dengan audit log.
+  - **Dampak**: Perubahan nama organisasi/dokumen hukum perlu alur persetujuan admin sesuai 4c-1. Field kritis kini mencakup `name`, `pic_name`, `pic_role`, `pic_phone`, `sector`, dan `address`.
+  - **Usulan**: Pertahankan daftar field kritis dan alur pengajuan perubahan ke admin.
 - **Lokasi**: `src/context/AppContext.tsx` / state partner
   - **Dampak**: Beberapa data partner bergantung pada state client; otorisasi tetap harus server-side. Risiko data stale setelah edit.
   - **Usulan**: Refresh data dari API setelah mutasi penting dan tampilkan status sinkronisasi.
@@ -27,9 +27,9 @@ Catatan bug/celah non-kritis di luar cakupan Sesi 4c. Jangan diperbaiki di sesi 
   - **Usulan**: Tambahkan temuan baru saat ditemukan selama 4c-2/4c-3.
 
 ### 4c-3 - Role `super_admin`
-- **Lokasi**: `proxy.ts:35-41`
-  - **Dampak**: Gate `/admin/*` hanya `['admin']` dan `/hub` belum memasukkan `super_admin`; akun super_admin dapat diarahkan ke `/403` meski RLS dan server guard sudah diperbaiki. Belum diubah tanpa persetujuan.
-  - **Usulan**: Tambahkan `super_admin` ke `requiredRoles` untuk `/admin/*` dan `/hub` setelah disetujui.
+- **Lokasi**: `proxy.ts`
+  - **Dampak**: Gate `/admin/*` dan `/hub` sebelumnya belum memasukkan `super_admin`. Sekarang `super_admin` diizinkan pada kedua rute tersebut.
+  - **Usulan**: Pastikan JWT memuat `psa_role = super_admin` setelah migrasi terkait diterapkan.
 - **Lokasi**: `supabase/migrations/20261016000002_auth_user_profile_trigger.sql:30-31`, `:103-104`, `:126-127`
   - **Dampak**: Trigger lama hanya mem-whitelist `psa_role` sampai `admin`; akan tetap demikian bila `20261127000100_add_super_admin_role.sql` belum diterapkan.
   - **Usulan**: Terapkan `20261127000100_add_super_admin_role.sql` dan `20261128000000_allow_super_admin_in_psa_admin_rls.sql` secara manual, lalu refresh/re-login akun super_admin agar JWT memuat `psa_role = super_admin`.

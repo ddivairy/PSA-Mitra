@@ -44,7 +44,7 @@ export async function PATCH(request: Request, { params }: Context) {
     action: 'USER_ROLE_UPDATED',
     entityType: 'user',
     entityId: id,
-    details: `Role pengguna ${updated.email} diubah dari ${targetUser!.role} menjadi ${nextRole}.`,
+    details: `Role pengguna ${id} diubah dari ${targetUser!.role} menjadi ${nextRole}.`,
   });
   if (audit.error) console.error('User role audit log failed:', audit.error.message);
 

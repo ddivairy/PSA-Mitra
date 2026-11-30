@@ -64,7 +64,7 @@ export function VolunteerRegistrationPage() {
     try {
       const response = await fetch('/api/public/volunteer-registrations', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ fullName: form.fullName.trim(), email: form.email.trim(), phone: form.phone.trim(), province: form.province.trim(), city: form.city.trim(), motivation: form.motivation.trim() }),
+        body: JSON.stringify({ fullName: form.fullName.trim(), email: form.email.trim(), phone: form.phone.trim(), province: form.province.trim(), city: form.city.trim(), motivation: form.motivation.trim(), company_fax: '', submitted_at: String(Date.now()) }),
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || 'Pendaftaran relawan gagal disimpan.');
@@ -77,6 +77,10 @@ export function VolunteerRegistrationPage() {
     <RegistrationFrame eyebrow="Daftar relawan" title="Pendaftaran Relawan" description="Isi data diri dan motivasi Anda. Tim PSA akan meninjau pendaftaran dan menghubungi Anda melalui kanal follow-up.">
       {submittedEmail ? <SubmissionNotice title="Pendaftaran relawan diterima" email={submittedEmail} /> : (
         <form onSubmit={submit} className="space-y-5">
+          <div aria-hidden="true" hidden>
+            <label>Fax<input tabIndex={-1} autoComplete="off" name="company_fax" value="" readOnly /></label>
+            <label>Timestamp<input tabIndex={-1} autoComplete="off" name="submitted_at" value={String(Date.now())} readOnly /></label>
+          </div>
           {error && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">{error}</p>}
           <Field label="Nama lengkap"><input className="public-input" required value={form.fullName} onChange={e => update('fullName', e.target.value)} autoComplete="name" /></Field>
           <div className="grid gap-5 sm:grid-cols-2">
@@ -278,6 +282,8 @@ export function PartnerRegistrationPage() {
         website: form.website.trim(), address: form.address.trim(),
       };
       Object.entries(payload).forEach(([key, value]) => data.set(key, value));
+      data.set('company_fax', '');
+      data.set('submitted_at', String(Date.now()));
       if (document) data.set('document', document);
       const response = await fetch('/api/public/partnership-applications', { method: 'POST', body: data });
       const result = await response.json();
@@ -342,6 +348,10 @@ export function PartnerRegistrationPage() {
                 {error && <p role="alert" className="mb-5 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">{error}</p>}
 
                 <form onSubmit={submit} noValidate>
+                  <div aria-hidden="true" hidden>
+                    <label>Fax<input tabIndex={-1} autoComplete="off" name="company_fax" value="" readOnly /></label>
+                    <label>Timestamp<input tabIndex={-1} autoComplete="off" name="submitted_at" value={String(Date.now())} readOnly /></label>
+                  </div>
                   {step === 0 && (
                     <div className="space-y-5">
                       <div className="grid gap-5 sm:grid-cols-2">

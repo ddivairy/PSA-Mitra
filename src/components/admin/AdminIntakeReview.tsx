@@ -176,8 +176,8 @@ export function AdminIntakeReview() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Keputusan gagal disimpan.');
       if (status === 'approved') {
-        const delivery = data.emailDelivery === 'sent' ? 'Email kredensial terkirim.' : data.emailDelivery === 'prepared' ? 'Email belum dikonfigurasi; kredensial dicatat untuk tindak lanjut development.' : data.emailDelivery === 'failed' ? `Email kredensial gagal dikirim: ${data.emailError || 'unknown error'}.` : data.message || 'Akun sudah ada.';
-        setPasswordNotice(data.temporaryPassword ? `Akun mitra siap. Kata sandi sementara (salin sekarang, tidak ditampilkan ulang): ${data.temporaryPassword}. ${delivery}` : delivery);
+        const delivery = data.emailDelivery === 'sent' ? 'Pemberitahuan email terkirim.' : data.emailDelivery === 'prepared' ? 'Pemberitahuan email belum dikonfigurasi; tautan akses Supabase tetap diproses.' : data.emailDelivery === 'failed' ? 'Pemberitahuan email gagal dikirim; tautan akses Supabase tetap diproses.' : 'Akun sudah ada.';
+        setPasswordNotice(data.message && !data.accountAlreadyCreated ? data.message : delivery);
       } else {
         setNotice(status === 'under_review' ? 'Pengajuan ditandai sedang ditinjau.' : status === 'revision_required' ? 'Permintaan revisi telah disimpan.' : 'Pengajuan ditolak.');
       }
@@ -230,7 +230,7 @@ export function AdminIntakeReview() {
       const res = await fetch(`/api/admin/partners/${encodeURIComponent(partner.id)}/account`, { method: 'POST', credentials: 'include' });
       const result = await res.json();
       if (!res.ok) throw new Error(result.error || 'Akun mitra gagal dibuat.');
-      setPasswordNotice(result.temporaryPassword ? `Akun ${partner.name} siap. Kata sandi sementara (salin sekarang): ${result.temporaryPassword}` : result.accountAlreadyExisted ? 'Akun mitra sudah ada dan tetap tertaut.' : 'Akun mitra tertaut.');
+      setPasswordNotice(result.message || (result.accountAlreadyExisted ? 'Akun mitra sudah ada dan tetap tertaut.' : 'Akun mitra tertaut.'));
       await Promise.all([load(), refreshAdminWorkspace()]);
     } catch (e) { setError(e instanceof Error ? e.message : 'Akun mitra gagal dibuat.'); }
   };
@@ -488,7 +488,7 @@ function decisionTitle(status: string) {
 }
 
 function decisionDescription(status: string) {
-  if (status === 'approved') return 'Aksi ini akan menyetujui pengajuan, membuat/menautkan akun mitra, dan mencoba mengirim kredensial sementara. Aksi dicatat di audit log.';
+  if (status === 'approved') return 'Aksi ini akan menyetujui pengajuan, menyiapkan akun mitra, dan mengirim tautan akses one-time melalui Supabase. Aksi dicatat di audit log.';
   if (status === 'revision_required') return 'Calon mitra akan diminta memperbaiki pengajuan. Catatan revisi wajib diisi dan dicatat di audit log.';
   if (status === 'rejected') return 'Pengajuan akan ditolak. Alasan penolakan wajib diisi dan dicatat di audit log.';
   return 'Pengajuan akan ditandai sebagai dalam peninjauan.';

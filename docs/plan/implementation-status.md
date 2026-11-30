@@ -5,7 +5,7 @@ Pembaruan: 19 Oktober 2026
 ## Status
 
 - Verifikasi lokal terbaru: `npm.cmd test`, `npm.cmd run lint`, dan `npm.cmd run build` berhasil. Unit test saat ini memeriksa validasi signature file; belum ada pengujian end-to-end alur Supabase.
-- Supabase cloud: status migrasi belum diverifikasi. Terapkan hanya file skema yang belum berjalan sesuai urutan; `20261015000001_seed_initial_data.sql` berisi fixture contoh dan hanya untuk development kosong. Panduan lengkap: `docs/plan/PSA_SUPABASE_MIGRATION_GUIDE.md`. Validasi lokal tanpa seed dicoba, tetapi `initdb` diblokir pembatasan token Windows dan direktori sementara sudah dibersihkan.
+- Supabase cloud: status migrasi belum diverifikasi. Terapkan hanya file skema yang belum berjalan sesuai urutan dari `supabase/migrations/`. Data contoh untuk development kosong ada di `supabase/seed.sql` dan bukan lagi bagian dari migration. Panduan lengkap: `docs/plan/PSA_SUPABASE_MIGRATION_GUIDE.md`. Validasi lokal tanpa seed dicoba, tetapi `initdb` diblokir pembatasan token Windows dan direktori sementara sudah dibersihkan.
 - Gmail: konfigurasi tidak dikirim atau diuji dari environment ini. UI admin memeriksa variabel server-side saat mengirim; aplikasi publik menyimpan aplikasi walau email konfirmasi gagal dan mencatat status upaya.
 - Audit lengkap dan gap tersisa: `docs/plan/PSA_END_TO_END_AUDIT.md`.
 
@@ -13,7 +13,7 @@ Pembaruan: 19 Oktober 2026
 
 Pendaftar mengirim profil PIC/organisasi dan dokumen ke tabel `partnership_applications` serta bucket privat `partner-documents`. Admin yang telah terverifikasi melalui Supabase Auth dapat meminta revisi, menolak, atau menyetujui. Approval membuat/menautkan akun Auth dengan role `partner`, profil `users`, dan organisasi `partner_organizations`. Email yang telah dipakai akun lain akan ditolak kecuali akun lama terbukti telah tertaut ke organisasi yang sama. Approval menggunakan status proses dan idempotency metadata agar aman saat dicoba ulang.
 
-Kata sandi awal mengikuti permintaan: nama organisasi yang dinormalisasi + tanggal pengajuan `DDMMYYYY`. Hanya endpoint admin mengembalikan kata sandi itu; login pertama wajib menggantinya. Karena pola ini dapat ditebak, gunakan hanya sementara dan sampaikan kepada PIC melalui kanal terverifikasi. Rekomendasi akun adalah satu akun per PIC resmi dengan email kerja organisasi, bukan akun bersama. Untuk banyak PIC, gunakan tabel keanggotaan/invitation yang menautkan akun-akun individual ke satu organisasi.
+Approval mengirim tautan undangan atau recovery melalui Supabase Admin API. Kata sandi tidak dibuat dari pola yang dapat ditebak, tidak dikembalikan ke endpoint admin, dan tidak dikirim sebagai teks plaintext lewat email. PIC mengatur kata sandi sendiri melalui tautan resmi Supabase. Rekomendasi akun adalah satu akun per PIC resmi dengan email kerja organisasi, bukan akun bersama. Untuk banyak PIC, gunakan tabel keanggotaan/invitation yang menautkan akun-akun individual ke satu organisasi.
 
 ## Email dan WhatsApp
 

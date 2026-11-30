@@ -28,7 +28,7 @@ interface AuthModalProps {
 }
 
 export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, initialMode = 'login', onSuccess }) => {
-  const { setAuthenticatedUser } = useApp();
+  const { setAuthenticatedUser, clearProfile } = useApp();
   const [mode, setMode] = useState<AuthMode>(initialMode);
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
@@ -70,21 +70,28 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, initialMo
     setErrorMsg('');
     setSuccessMsg('');
     if (!loginEmail.trim() || !loginPassword) { setErrorMsg('Masukkan email/username dan kata sandi terlebih dahulu.'); return; }
-    const supabase = createClientSupabaseClient();
-    if (!supabase) { setErrorMsg('Supabase belum dikonfigurasi. Login tidak tersedia.'); return; }
     setIsSubmitting(true);
     try {
-      const { data, error } = await supabase.auth.signInWithPassword({ email: loginEmail.trim(), password: loginPassword });
-      if (error || !data.user) { setErrorMsg('Email/username atau kata sandi salah.'); return; }
+      const signInResponse = await fetch('/api/auth/login', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: loginEmail.trim(), password: loginPassword }),
+      });
+      const signIn = await signInResponse.json() as { error?: string };
+      if (!signInResponse.ok) {
+        setErrorMsg(signInResponse.status === 401 ? 'Email/username atau kata sandi salah.' : signIn.error || 'Login tidak dapat diproses. Coba lagi nanti.');
+        return;
+      }
       const response = await fetch('/api/auth/profile', { cache: 'no-store' });
       const profile = (await response.json()) as ProfilePayload;
       if (!response.ok || !['admin', 'partner', 'volunteer', 'staf_internal', 'magang', 'super_admin'].includes(profile.role)) {
-        await supabase.auth.signOut();
+        await createClientSupabaseClient()?.auth.signOut();
+        clearProfile();
         setErrorMsg(profile.error || 'Profil PSA akun ini belum tersedia.');
         return;
       }
       if (profile.role === 'volunteer' && process.env.NEXT_PUBLIC_PORTAL_VOLUNTEER_ENABLED !== 'true') {
-        await supabase.auth.signOut();
+        await createClientSupabaseClient()?.auth.signOut();
+        clearProfile();
         setErrorMsg('Portal Relawan sedang dinonaktifkan sementara.');
         return;
       }
@@ -100,19 +107,18 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, initialMo
     setErrorMsg('');
     setSuccessMsg('');
     if (newPassword.length < 8) { setErrorMsg('Kata sandi baru minimal 8 karakter.'); return; }
-    const supabase = createClientSupabaseClient();
-    if (!supabase) { setErrorMsg('Supabase belum dikonfigurasi.'); return; }
     setIsSubmitting(true);
     try {
       if (mode === 'force_password') {
-        const response = await fetch('/api/auth/change-password-complete', {
+        const changeResponse = await fetch('/api/auth/change-password-complete', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ oldPassword: loginPassword, newPassword }),
         });
-        const result = await response.json();
-        if (!response.ok) { setErrorMsg(result.error || 'Gagal menyimpan perubahan sandi.'); return; }
-        await supabase.auth.signInWithPassword({ email: loginEmail.trim(), password: newPassword });
+        const result = await changeResponse.json();
+        if (!changeResponse.ok) { setErrorMsg(result.error || 'Gagal menyimpan perubahan sandi.'); return; }
       } else {
+        const supabase = createClientSupabaseClient();
+        if (!supabase) { setErrorMsg('Supabase belum dikonfigurasi.'); return; }
         const result = await supabase.auth.updateUser({ password: newPassword });
         if (result.error) { setErrorMsg(result.error.message); return; }
       }
@@ -128,14 +134,15 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, initialMo
   const requestPasswordReset = async () => {
     setErrorMsg('');
     setSuccessMsg('');
-    const supabase = createClientSupabaseClient();
-    if (!supabase || !loginEmail.trim()) { setErrorMsg('Masukkan email akun untuk menerima tautan reset.'); return; }
+    if (!loginEmail.trim()) { setErrorMsg('Masukkan email akun untuk menerima tautan reset.'); return; }
     setIsRequestingReset(true);
     try {
-      const { error } = await supabase.auth.resetPasswordForEmail(loginEmail.trim(), {
-        redirectTo: `${window.location.origin}/auth/callback?next=/?auth=recovery`,
+      const response = await fetch('/api/auth/reset-request', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: loginEmail.trim() }),
       });
-      if (error) { setErrorMsg(error.message); return; }
+      const result = await response.json() as { error?: string };
+      if (!response.ok) { setErrorMsg(result.error || 'Permintaan reset tidak dapat diproses.'); return; }
       setSuccessMsg(`Jika email terdaftar, tautan reset akan dikirim ke ${loginEmail.trim()}.`);
     } finally {
       setIsRequestingReset(false);
@@ -198,7 +205,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, initialMo
         <form onSubmit={finishPasswordChange} className="mt-4 space-y-4" noValidate={false}>
           <p className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
             {mode === 'force_password'
-              ? 'Demi keamanan, ganti kata sandi sementara sebelum menggunakan portal mitra.'
+              ? 'Demi keamanan, buat kata sandi baru sebelum menggunakan portal mitra.'
               : 'Masukkan kata sandi baru untuk menyelesaikan reset akun.'}
           </p>
           {mode === 'force_password' && (

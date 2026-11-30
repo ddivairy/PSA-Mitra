@@ -57,7 +57,7 @@ export const VolunteerApplyModal: React.FC<VolunteerApplyModalProps> = ({
       const response = await fetch(`/api/public/programs/${encodeURIComponent(program.id)}/applications`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ fullName, email, phone, province, city, motivation, answers }),
+        body: JSON.stringify({ fullName, email, phone, province, city, motivation, answers, company_fax: '', submitted_at: String(Date.now()) }),
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || 'Pendaftaran gagal dikirim.');
@@ -79,6 +79,10 @@ export const VolunteerApplyModal: React.FC<VolunteerApplyModalProps> = ({
       maxWidth="2xl"
     >
       <form onSubmit={handleSubmit} className="space-y-5">
+        <div aria-hidden="true" hidden>
+          <label>Fax<input tabIndex={-1} autoComplete="off" name="company_fax" value="" readOnly /></label>
+          <label>Timestamp<input tabIndex={-1} autoComplete="off" name="submitted_at" value={String(Date.now())} readOnly /></label>
+        </div>
         <div className="rounded-2xl border border-[#d7e4ee] bg-[#f7fbff] p-4 sm:p-5">
           <div className="mb-4 flex items-center gap-2 text-sm font-semibold text-[var(--public-navy)]">
             <UserCheck size={18} className="text-[var(--public-blue)]" aria-hidden="true" />

@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { createServerClient } from '@supabase/ssr';
 import { cookies } from 'next/headers';
+import { noStoreHeaders } from '../http/no-store.mjs';
 import type { RoleOptions, RoleValue } from './role-policy.mjs';
 import { requireRole as evaluateRole } from './role-policy.mjs';
 
@@ -17,23 +18,32 @@ type RequireRoleOptions = RoleOptions & {
 };
 
 export async function requireRole(allowedRoles: Role[], options: RequireRoleOptions = {}) {
+  const cacheHeaders = noStoreHeaders();
+  const withCacheHeaders = <T extends object>(value: T) => ({ ...value, cacheHeaders });
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !anonKey || !serviceKey) {
-    return { error: 'Konfigurasi Supabase server belum lengkap.', status: 503 as const };
+    return withCacheHeaders({ error: 'Konfigurasi Supabase server belum lengkap.', status: 503 as const });
   }
 
+  const isProduction = process.env.NODE_ENV === 'production';
   const cookieStore = await cookies();
   const session = createServerClient(url, anonKey, {
+    cookieOptions: { secure: isProduction, sameSite: 'lax' },
     cookies: {
       getAll: () => cookieStore.getAll(),
-      setAll: values => values.forEach(({ name, value, options: cookieOptions }) => cookieStore.set(name, value, cookieOptions)),
+      setAll: (values, headers) => {
+        values.forEach(({ name, value, options: cookieOptions }) => {
+          cookieStore.set(name, value, { ...cookieOptions, secure: isProduction, sameSite: 'lax' });
+        });
+        Object.assign(cacheHeaders, headers || {});
+      },
     },
   });
   const { data: { user }, error } = await session.auth.getUser();
   if (error || !user?.email) {
-    return { error: options.unauthenticatedMessage || 'Sesi Supabase tidak valid.', status: 401 as const };
+    return withCacheHeaders({ error: options.unauthenticatedMessage || 'Sesi Supabase tidak valid.', status: 401 as const });
   }
 
   const db = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
@@ -43,16 +53,16 @@ export async function requireRole(allowedRoles: Role[], options: RequireRoleOpti
     .maybeSingle();
   if (profileError) {
     console.error('[requireRole] users lookup failed', { code: profileError.code, message: profileError.message });
-    return {
+    return withCacheHeaders({
       error: options.profileLookupErrorMessage || 'Gagal memverifikasi profil pengguna.',
       status: options.profileLookupErrorStatus || 503,
-    };
+    });
   }
   if (!profile) {
-    return {
+    return withCacheHeaders({
       error: options.missingProfileMessage || 'Profil pengguna tidak ditemukan.',
       status: options.missingProfileStatus || 404,
-    };
+    });
   }
 
   let organization: { id: string; name: string; status: string; user_id: string } | null = null;
@@ -64,10 +74,10 @@ export async function requireRole(allowedRoles: Role[], options: RequireRoleOpti
       .maybeSingle();
     if (organizationError || !org) {
       if (organizationError) console.error('[requireRole] organization lookup failed', { code: organizationError.code, message: organizationError.message });
-      return {
+      return withCacheHeaders({
         error: options.organizationMessage || 'Organisasi mitra belum aktif atau tidak tertaut secara valid ke akun ini.',
         status: 403 as const,
-      };
+      });
     }
     organization = org;
   }
@@ -83,15 +93,15 @@ export async function requireRole(allowedRoles: Role[], options: RequireRoleOpti
 
   if (!decision.allowed) {
     const organizationIssue = decision.reason === 'inactive_organization' || decision.reason === 'unlinked_organization';
-    return {
+    return withCacheHeaders({
       error: organizationIssue
         ? options.organizationMessage || 'Organisasi mitra belum aktif atau tidak tertaut secara valid ke akun ini.'
         : options.forbiddenMessage || 'Akses tidak diizinkan.',
       status: decision.status,
-    };
+    });
   }
 
-  return {
+  return withCacheHeaders({
     db,
     user,
     profile,
@@ -99,5 +109,5 @@ export async function requireRole(allowedRoles: Role[], options: RequireRoleOpti
     organization,
     orgId: organization?.id,
     orgName: organization?.name,
-  };
+  });
 }

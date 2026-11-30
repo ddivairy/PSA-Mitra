@@ -75,11 +75,8 @@ supabase db push
 
 # Opsi 2: Eksekusi Manual melalui Supabase Cloud Dashboard
 # 1. Buka Supabase Studio > SQL Editor
-# Jalankan seluruh migrasi berurutan:
-# 20261015000000_initial_schema.sql
-# 20261015000001_seed_initial_data.sql
-# 20261016000000_email_followup_logs.sql
-# 20261016000001_public_intake.sql
+# 2. Jalankan seluruh file di supabase/migrations/ secara berurutan.
+# 3. Untuk development kosong, muat supabase/seed.sql setelah migrasi.
 ```
 
 ### 3.2 Pembuatan Bucket Storage
@@ -255,7 +252,7 @@ Lakukan verifikasi poin-poin berikut sebelum rilis:
 - [x] **Fonts & Asset Optimization**: Menggunakan font Google teroptimasi via `layout.tsx`.
 - [x] **Security Headers**: Middleware (`proxy.ts`) siap menyaring dan memvalidasi cookie session GoTrue.
 - [x] **Robots & Sitemap**: Akses portal internal (`/admin/*`, `/mitra/*`, `/relawan/*`) dibatasi dari indeks mesin pencari via `robots.txt` / meta tags.
-- [x] **Sanitasi Data Input**: Validasi nomor telepon Indonesia, format email, dan batas ukuran file dokumen (maks 5MB).
+- [x] **Sanitasi Data Input**: Validasi nomor telepon Indonesia, format email, dan batas ukuran file dokumen (maks 10MB) serta media program (maks 2MB).
 
 ---
 

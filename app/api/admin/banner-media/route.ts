@@ -1,5 +1,5 @@
 import { requirePsaAdmin } from '@/lib/supabase/server-admin';
-import { matchesFileSignature } from '@/lib/file-signature.mjs';
+import { validateUploadedFile } from '@/lib/file-signature.mjs';
 
 export const runtime = 'nodejs';
 
@@ -19,11 +19,10 @@ export async function POST(request: Request) {
   const file = form.get('file');
   if (!(file instanceof File)) return Response.json({ error: 'Pilih satu file gambar.' }, { status: 400 });
   const extension = MIME_EXTENSIONS[file.type];
-  if (!extension || file.size < 1 || file.size > 2 * 1024 * 1024) {
-    return Response.json({ error: 'Gunakan gambar JPG, PNG, atau WebP maksimal 2 MB.' }, { status: 400 });
-  }
+  if (!extension) return Response.json({ error: 'Gunakan gambar JPG, PNG, atau WebP maksimal 2 MB.' }, { status: 400 });
   const bytes = new Uint8Array(await file.arrayBuffer());
-  if (!matchesFileSignature(bytes, file.type)) return Response.json({ error: 'Isi file tidak sesuai dengan format gambar.' }, { status: 400 });
+  const validation = validateUploadedFile(bytes, file.type, 2 * 1024 * 1024);
+  if (!validation.ok) return Response.json({ error: validation.error }, { status: 400 });
 
   const path = `${auth.user.id}/${crypto.randomUUID()}.${extension}`;
   const { data, error } = await auth.db.storage.from('banners').upload(path, bytes, {

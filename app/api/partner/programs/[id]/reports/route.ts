@@ -1,5 +1,5 @@
 import { requirePartnerSession } from '@/lib/supabase/server-partner';
-import { matchesFileSignature } from '@/lib/file-signature.mjs';
+import { validateUploadedFile } from '@/lib/file-signature.mjs';
 
 export const runtime = 'nodejs';
 type Context = { params: Promise<{ id: string }> };
@@ -12,13 +12,9 @@ export async function GET(_request: Request, { params }: Context) {
   const { id } = await params;
   const { data: program } = await auth.db.from('programs').select('id').eq('id', id).eq('partner_id', auth.orgId).maybeSingle();
   if (!program) return Response.json({ error: 'Program tidak ditemukan pada organisasi Anda.' }, { status: 404 });
-  const { data, error } = await auth.db.from('program_reports').select('*').eq('program_id', id).eq('partner_id', auth.orgId).order('created_at', { ascending: false });
+  const { data, error } = await auth.db.from('program_reports').select('id,program_id,partner_id,file_name,content_type,size_bytes,notes,status,review_notes,reviewed_by,reviewed_at,created_at').eq('program_id', id).eq('partner_id', auth.orgId).order('created_at', { ascending: false });
   if (error) return Response.json({ error: 'Laporan program gagal dimuat.' }, { status: 500 });
-  const reports = await Promise.all((data || []).map(async report => {
-    const signed = await auth.db.storage.from(bucket).createSignedUrl(report.storage_path, 300);
-    return { ...report, url: signed.data?.signedUrl || null };
-  }));
-  return Response.json({ reports });
+  return Response.json({ reports: data || [] });
 }
 
 export async function POST(request: Request, { params }: Context) {
@@ -32,9 +28,10 @@ export async function POST(request: Request, { params }: Context) {
   try { form = await request.formData(); } catch { return Response.json({ error: 'Formulir laporan tidak valid.' }, { status: 400 }); }
   const file = form.get('report');
   const notes = typeof form.get('notes') === 'string' ? String(form.get('notes')).trim().slice(0, 3000) : '';
-  if (!(file instanceof File) || file.size < 1 || file.size > 10 * 1024 * 1024 || !acceptedTypes.has(file.type)) return Response.json({ error: 'Pilih berkas PDF/JPG/PNG maksimal 10 MB.' }, { status: 400 });
+  if (!(file instanceof File) || !acceptedTypes.has(file.type)) return Response.json({ error: 'Pilih berkas PDF/JPG/PNG maksimal 10 MB.' }, { status: 400 });
   const bytes = new Uint8Array(await file.arrayBuffer());
-  if (!matchesFileSignature(bytes, file.type)) return Response.json({ error: 'Isi berkas tidak cocok dengan format PDF/JPG/PNG.' }, { status: 400 });
+  const validation = validateUploadedFile(bytes, file.type, 10 * 1024 * 1024);
+  if (!validation.ok) return Response.json({ error: validation.error }, { status: 400 });
   const safeName = file.name.replace(/[^\p{L}\p{N}._-]/gu, '_').slice(-120) || 'laporan';
   const path = `${id}/${crypto.randomUUID()}-${safeName}`;
   const upload = await auth.db.storage.from(bucket).upload(path, bytes, { contentType: file.type, upsert: false });
@@ -50,6 +47,5 @@ export async function POST(request: Request, { params }: Context) {
     return Response.json({ error: message.includes('report_stage_closed') ? 'Tahap program berubah sebelum laporan berhasil disimpan.' : message.includes('partner_not_authorized') ? 'Akses ke program ini ditolak.' : 'Catatan laporan gagal disimpan.' }, { status: message.includes('partner_not_authorized') ? 403 : message.includes('report_stage_closed') ? 409 : 500 });
   }
   const report = Array.isArray(saved.data) ? saved.data[0] : saved.data;
-  const signed = await auth.db.storage.from(bucket).createSignedUrl(path, 300);
-  return Response.json({ report: { ...report, url: signed.data?.signedUrl || null } }, { status: 201 });
+  return Response.json({ report: { id:report.id, program_id:report.program_id, partner_id:report.partner_id, file_name:report.file_name, content_type:report.content_type, size_bytes:report.size_bytes, notes:report.notes, status:report.status, review_notes:report.review_notes, reviewed_by:report.reviewed_by, reviewed_at:report.reviewed_at, created_at:report.created_at } }, { status: 201 });
 }

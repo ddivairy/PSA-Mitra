@@ -47,7 +47,7 @@ Catatan: script `supabase:types` menulis ke `src/lib/supabase/database.types.ts`
 | Grup | Route | Method | Fungsi |
 | --- | --- | --- | --- |
 | Auth | `/api/auth/profile` | GET | Profil user aktif |
-| Auth | `/api/auth/change-password-complete` | POST | Ganti password awal mitra |
+| Auth | `/api/auth/change-password-complete` | POST | Ganti kata sandi akun |
 | Admin | `/api/admin/workspace` | GET | Seluruh data workspace admin |
 | Admin | `/api/admin/partnership-applications` | GET, POST | Daftar dan buat pengajuan kemitraan |
 | Admin | `/api/admin/partnership-applications/[id]` | PATCH | Review pengajuan kemitraan |

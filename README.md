@@ -28,7 +28,7 @@ npm run supabase:reset
 npm run dev
 ```
 
-`npm run supabase:reset` menghapus database lokal lalu menjalankan ulang semua migration, termasuk seed dummy di `supabase/migrations/20261120000000_seed_dummy_catalog.sql`.
+`npm run supabase:reset` menghapus database lokal lalu menjalankan ulang semua migration, lalu memuat data contoh dari `supabase/seed.sql`.
 
 Buka `http://localhost:3000` untuk beranda dan `http://localhost:3000/program` untuk katalog publik.
 
@@ -42,6 +42,14 @@ Seed terakhir menyiapkan:
 - beberapa entri timeline publik
 
 Setelah seed berhasil, statistik beranda harus menampilkan 11 program terbuka, 6 mitra terverifikasi, dan 8 provinsi. Angka tersebut dihitung dari data yang dikembalikan oleh `/api/public/directory`.
+
+## Checklist produksi
+
+- Jalankan hanya file migration di `supabase/migrations/`.
+- Jangan jalankan `supabase/seed.sql` pada database production atau database existing yang tidak menghendaki data contoh.
+- Kedua file seed lama, `20261015000001_seed_initial_data.sql` dan `20261120000000_seed_dummy_catalog.sql`, sudah dihapus dari urutan migration dan tidak boleh dipakai sebagai migration produksi.
+- Terapkan `20261130000000_harden_public_directory_and_baseline_policies.sql` setelah migration sebelumnya, lalu verifikasi view publik tidak lagi mengekspos `pic_name` atau `pic_contact`.
+- Jangan menghapus data production dalam migration ini.
 
 Untuk mengulang seed dari awal:
 

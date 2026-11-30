@@ -4,11 +4,28 @@ import { sendGmailMessage } from '@/lib/email/gmail';
 export const runtime = 'nodejs';
 type Context = { params: Promise<{ id: string }> };
 
+function safeMessage(value: unknown) {
+  const raw = typeof value === 'string' ? value : value instanceof Error ? value.message : 'unknown';
+  return raw.replace(/[^\s@]+@[^\s@]+\.[^\s@]+/g, '[email]').replace(/Bearer\s+\S+/gi, 'Bearer [redacted]').slice(0, 120);
+}
+
+function safeCode(value: unknown) {
+  if (value && typeof value === 'object') {
+    const candidate = (value as { code?: unknown }).code;
+    if (typeof candidate === 'string' || typeof candidate === 'number') return String(candidate).slice(0, 40);
+  }
+  return 'unknown';
+}
+
 export async function PATCH(request: Request, { params }: Context) {
   const auth = await requirePsaAdmin();
   if ('error' in auth) return Response.json({ error: auth.error }, { status: auth.status });
   let input: Record<string, unknown>;
-  try { input = await request.json(); } catch { return Response.json({ error: 'Data keputusan tidak valid.' }, { status: 400 }); }
+  try {
+    input = await request.json();
+  } catch {
+    return Response.json({ error: 'Data keputusan tidak valid.' }, { status: 400 });
+  }
   const { id } = await params;
   const status = typeof input.status === 'string' ? input.status : '';
   const notes = typeof input.notes === 'string' ? input.notes.trim().slice(0, 4000) : '';
@@ -36,7 +53,7 @@ export async function PATCH(request: Request, { params }: Context) {
     actor_role: 'admin', action: 'APPLICATION_STATUS_UPDATED', entity_type: 'application', entity_id: id,
     details: `Status aplikasi diubah menjadi ${status}. Catatan: ${notes || '-'}`,
   });
-  if (auditError) console.error('Failed to save admin application audit log:', auditError.message);
+  if (auditError) console.error('[admin/application-review] audit log failed', safeCode(auditError));
   if (existing.volunteer_id) {
     const notification = await auth.db.from('notifications').insert({
       id: crypto.randomUUID(), recipient_user_id: existing.volunteer_id,
@@ -44,12 +61,13 @@ export async function PATCH(request: Request, { params }: Context) {
       message: `Pendaftaran untuk program "${existing.program_title}" diperbarui menjadi ${status}. ${notes ? `Catatan: ${notes}` : ''}`,
       link_type: 'application', read: false,
     });
-    if (notification.error) console.error('Failed to create application notification:', notification.error.message);
+    if (notification.error) console.error('[admin/application-review] notification failed', safeCode(notification.error));
   }
+
   let emailDelivery: { status: 'sent' | 'failed' | 'unknown'; error?: string } | undefined;
   if (['accepted', 'waitlisted', 'rejected'].includes(status) && existing.volunteer_email) {
     const resultLabel = status === 'accepted' ? 'diterima' : status === 'waitlisted' ? 'masuk daftar tunggu' : 'belum dapat diterima';
-    const subject = `Hasil seleksi relawan — ${existing.program_title}`;
+    const subject = `Hasil seleksi relawan: ${existing.program_title}`;
     const body = [
       `Halo ${existing.volunteer_name},`,
       '',
@@ -66,7 +84,7 @@ export async function PATCH(request: Request, { params }: Context) {
       subject, body, status: 'sending', created_by: auth.user.id,
     }).select('id').single();
     if (log.error || !log.data) {
-      console.error('Failed to create selection email log:', log.error?.message);
+      console.error('[admin/application-review] email log failed', safeCode(log.error));
       return Response.json({ application, emailDelivery: { status: 'failed', error: 'Keputusan tersimpan, tetapi email tidak dikirim karena log pengiriman gagal dibuat.' } });
     }
     let statusLog: 'sent' | 'failed' = 'failed';
@@ -76,7 +94,8 @@ export async function PATCH(request: Request, { params }: Context) {
       providerMessageId = await sendGmailMessage(existing.volunteer_email, subject, body);
       statusLog = 'sent';
     } catch (error) {
-      errorMessage = error instanceof Error ? error.message : 'Pengiriman email gagal.';
+      console.error('[admin/application-review] email failed', safeMessage(error));
+      errorMessage = 'Email seleksi gagal dikirim.';
     }
     const logged = await auth.db.from('follow_up_logs').update({
       status: statusLog, provider_message_id: providerMessageId,
@@ -84,8 +103,8 @@ export async function PATCH(request: Request, { params }: Context) {
       sent_at: statusLog === 'sent' ? new Date().toISOString() : null,
     }).eq('id', log.data.id);
     if (logged.error) {
-      console.error('Failed to update selection email log:', logged.error.message);
-      errorMessage = 'Status email gagal dicatat setelah percobaan kirim; periksa log pengiriman.';
+      console.error('[admin/application-review] email log update failed', safeCode(logged.error));
+      errorMessage = 'Status email gagal dicatat setelah percobaan kirim.';
     }
     emailDelivery = { status: logged.error ? 'unknown' : statusLog, ...(errorMessage ? { error: errorMessage } : {}) };
   }

@@ -57,14 +57,30 @@ export const PartnerOrganizationForm: React.FC<{ onComplete?: () => void }> = ({
   const [collaborationPeriod, setCollaborationPeriod] = useState(partnerOrg?.collaborationPeriod || '12 Bulan');
   const [documents, setDocuments] = useState<OrgDocument[]>(partnerOrg?.documents || []);
   const [documentBusy,setDocumentBusy]=useState(false);
+  const [downloadingDocumentId,setDownloadingDocumentId]=useState<string|null>(null);
   const documentInputRef=useRef<HTMLInputElement>(null);
 
-  useEffect(()=>{void fetch('/api/partner/organization/documents',{cache:'no-store'}).then(async response=>{const data=await response.json();if(response.ok)setDocuments((data.documents||[]).map((doc:any)=>({id:doc.id,name:doc.name,type:doc.type,size:doc.size,uploadedAt:doc.uploadedAt,verificationStatus:doc.verificationStatus,url:doc.url})))})},[]);
+  useEffect(()=>{void fetch('/api/partner/organization/documents',{cache:'no-store'}).then(async response=>{const data=await response.json();if(response.ok)setDocuments((data.documents||[]).map((doc:any)=>({id:doc.id,name:doc.name,type:doc.type,size:doc.size,uploadedAt:doc.uploadedAt,verificationStatus:doc.verificationStatus})))})},[]);
 
   const availableCities = INDONESIA_REGIONS.find(r => r.province === province)?.cities || [];
 
   const handleUploadDocument = async (file:File|null) => {
     if(!file)return;setErrorMsg('');setDocumentBusy(true);try{const form=new FormData();form.set('document',file);const response=await fetch('/api/partner/organization/documents',{method:'POST',body:form});const data=await response.json();if(!response.ok)throw new Error(data.error||'Dokumen gagal diunggah.');setDocuments(previous=>[data.document,...previous])}catch(error){setErrorMsg(error instanceof Error?error.message:'Dokumen gagal diunggah.')}finally{setDocumentBusy(false)}
+  };
+
+  const handleDownloadDocument = async (docId: string) => {
+    setErrorMsg('');
+    setDownloadingDocumentId(docId);
+    try {
+      const response = await fetch(`/api/partner/organization/documents/${encodeURIComponent(docId)}/download`, { cache: 'no-store' });
+      const data = await response.json();
+      if (!response.ok || !data.url) throw new Error(data.error || 'Tautan dokumen gagal dibuat.');
+      window.open(data.url, '_blank', 'noopener,noreferrer');
+    } catch (error) {
+      setErrorMsg(error instanceof Error ? error.message : 'Tautan dokumen gagal dibuat.');
+    } finally {
+      setDownloadingDocumentId(null);
+    }
   };
 
   const handleRemoveDocument = async (docId: string) => {
@@ -525,7 +541,16 @@ export const PartnerOrganizationForm: React.FC<{ onComplete?: () => void }> = ({
                         <div className="flex items-center gap-2.5">
                           <FileText size={16} className="text-blue-600 shrink-0" />
                           <div>
-                            <span className="font-semibold text-slate-900 block truncate max-w-xs">{doc.url?<a href={doc.url} target="_blank" rel="noreferrer" className="underline">{doc.name}</a>:doc.name}</span>
+                            <span className="font-semibold text-slate-900 block truncate max-w-xs">
+                              <button
+                                type="button"
+                                onClick={() => void handleDownloadDocument(doc.id)}
+                                disabled={downloadingDocumentId === doc.id}
+                                className="underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:opacity-50"
+                              >
+                                {doc.name}
+                              </button>
+                            </span>
                             <span className="text-[10px] text-slate-400">{doc.type} · {doc.size} · Diunggah {doc.uploadedAt}</span>
                           </div>
                         </div>

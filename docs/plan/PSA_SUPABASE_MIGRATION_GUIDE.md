@@ -4,22 +4,33 @@ Status saat ini: migrasi baru sudah ada di repo, tetapi status migrasi cloud bel
 
 ## Peringatan data awal
 
-`20261015000001_seed_initial_data.sql` berisi akun, organisasi, program, dan relawan statis untuk pengembangan. Jangan jalankan file seed tersebut pada database existing atau production yang tidak menghendaki fixture itu. File tersebut hanya untuk database development baru yang memang akan diisi data contoh.
+`supabase/seed.sql` berisi akun, organisasi, program, dan relawan statis untuk pengembangan. File ini dimuat oleh `supabase db reset` dan tidak termasuk urutan migration. Jangan jalankan file seed tersebut pada database existing atau production yang tidak menghendaki fixture itu.
 
-Jangan menjalankan ulang baseline/seed secara membabi buta pada project yang telah memiliki tabel atau data. Periksa histori migrasi dan lakukan backup sebelum mengubah skema.
+Dua file seed lama, `20261015000001_seed_initial_data.sql` dan `20261120000000_seed_dummy_catalog.sql`, sudah dihapus dari `supabase/migrations/` dan tidak boleh dipakai lagi sebagai migration produksi.
+
+Jangan menjalankan ulang baseline secara membabi buta pada project yang telah memiliki tabel atau data. Periksa histori migrasi dan lakukan backup sebelum mengubah skema.
 
 ## Urutan skema
 
 Pada database kosong yang memang disiapkan untuk PSA, jalankan melalui Supabase CLI atau SQL Editor sesuai urutan:
 
 1. `20261015000000_initial_schema.sql`
-2. `20261015000001_seed_initial_data.sql` hanya untuk development yang menghendaki fixture contoh; lewati untuk data nyata/production.
-3. `20261016000000_email_followup_logs.sql`
-4. `20261016000001_public_intake.sql`
-5. `20261016000002_auth_user_profile_trigger.sql`
-6. `20261019000000_public_program_applications.sql`
-7. `20261019000001_program_execution_reports.sql`
-8. `20261019000002_partner_program_media.sql`
+2. `20261016000000_email_followup_logs.sql`
+3. `20261016000001_public_intake.sql`
+4. `20261016000002_auth_user_profile_trigger.sql`
+5. `20261019000000_public_program_applications.sql`
+6. `20261019000001_program_execution_reports.sql`
+7. `20261019000002_partner_program_media.sql`
+8. `20261121000000_grant_service_role_views.sql`
+9. `20261121000100_add_internal_roles.sql`
+10. `20261121000200_audit_log_actor.sql`
+11. `20261127000000_banners.sql`
+12. `20261127000100_add_super_admin_role.sql`
+13. `20261128000000_allow_super_admin_in_psa_admin_rls.sql`
+14. `20261128000100_grant_service_role_public_schema.sql`
+15. `20261130000000_harden_public_directory_and_baseline_policies.sql`
+
+`supabase/seed.sql` tidak termasuk urutan ini. Gunakan hanya untuk development lokal yang menghendaki data contoh.
 
 Untuk project existing, cocokkan dahulu setiap perubahan dengan histori migrasi di project tersebut. Jalankan hanya migrasi yang belum diterapkan dan pastikan baseline telah sesuai; jangan mengulang file awal sekadar karena tidak ada CLI history lokal.
 
@@ -53,15 +64,26 @@ from storage.buckets
 where id in ('partner-documents', 'program-reports', 'program-media')
 order by id;
 
-select column_name
+select table_name, column_name
 from information_schema.columns
-where table_schema = 'public' and table_name = 'published_program_directory'
+where table_schema = 'public'
+  and table_name in ('published_program_directory', 'public_program_status_history')
   and column_name in ('pic_name', 'pic_contact', 'execution_status', 'public_announcement')
-order by column_name;
+order by table_name, column_name;
 ```
 
 5. Pastikan bucket dokumen (`partner-documents`, `program-reports`) tetap private, bucket `program-media` public hanya untuk gambar sampul, dan cek policy RLS untuk role admin/mitra/publik.
 6. Jalankan uji akses dengan akun Admin, Mitra A, Mitra B, serta sesi tanpa login. Pastikan Mitra A tidak bisa membaca/mengubah record Mitra B.
+
+## Checklist produksi
+
+- Gunakan project ref dan backup yang sesuai dengan environment deployment.
+- Jalankan hanya file di `supabase/migrations/`. Lewati `supabase/seed.sql`.
+- Jangan jalankan `20261015000001_seed_initial_data.sql` atau `20261120000000_seed_dummy_catalog.sql` karena keduanya bukan lagi migration dan berisi data contoh.
+- Pastikan `20261130000000_harden_public_directory_and_baseline_policies.sql` sudah diterapkan sebelum view publik dianggap aman.
+- Verifikasi `published_program_directory` tidak memiliki `pic_name` atau `pic_contact`, dan `public_program_status_history` tersedia untuk katalog publik.
+- Verifikasi tidak ada policy `"Enable access for ..."` yang tersisa pada tabel publik dan `current_user_is_psa_admin()` tidak dapat dieksekusi oleh `anon`.
+- Jangan menghapus data produksi. Pemulihan memakai backup atau forward-only migration yang ditinjau terhadap skema aktual.
 
 ## Rollback dan pemulihan
 

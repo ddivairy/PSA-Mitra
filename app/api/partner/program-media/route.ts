@@ -1,6 +1,6 @@
 import { requirePartnerSession } from '@/lib/supabase/server-partner';
-import { matchesFileSignature } from '@/lib/file-signature.mjs';
-import { validatePartnerProgramImageUpload } from '@/lib/program/partner-validation.mjs';
+import { validateUploadedFile } from '@/lib/file-signature.mjs';
+import { PARTNER_PROGRAM_IMAGE_MAX_BYTES, validatePartnerProgramImageUpload } from '@/lib/program/partner-validation.mjs';
 
 export const runtime = 'nodejs';
 
@@ -26,9 +26,8 @@ export async function POST(request: Request) {
 
   const extension = MIME_EXTENSIONS[file.type];
   const bytes = new Uint8Array(await file.arrayBuffer());
-  if (!matchesFileSignature(bytes, file.type)) {
-    return Response.json({ error: 'Isi file tidak sesuai dengan format gambar.' }, { status: 400 });
-  }
+  const signatureValidation = validateUploadedFile(bytes, file.type, PARTNER_PROGRAM_IMAGE_MAX_BYTES);
+  if (!signatureValidation.ok) return Response.json({ error: signatureValidation.error }, { status: 400 });
 
   const path = `${auth.orgId}/${crypto.randomUUID()}.${extension}`;
   const { data, error } = await auth.db.storage.from('program-media').upload(path, bytes, {

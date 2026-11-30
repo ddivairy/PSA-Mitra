@@ -8,6 +8,7 @@ export const metadata: Metadata = {
     template: '%s | PSA Partnership Platform',
   },
   description: 'Platform resmi manajemen kemitraan dan relawan PSA. Pendaftaran volunteer, pengajuan kemitraan baru, kolaborasi program, dan tracking aplikasi terpadu.',
+  robots: { index: false, follow: false },
 };
 
 export default function RootLayout({

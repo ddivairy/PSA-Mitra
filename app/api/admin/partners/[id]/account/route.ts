@@ -1,10 +1,17 @@
 import { requirePsaAdmin } from '@/lib/supabase/server-admin';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { generateTemporaryPassword } from '@/lib/partnership/decision.mjs';
 
 export const runtime = 'nodejs';
 type Context = { params: Promise<{ id: string }> };
 type PartnerAuthUser = { id: string; email?: string; app_metadata: Record<string, any> };
+
+function safeCode(error: unknown) {
+  if (error && typeof error === 'object') {
+    const candidate = (error as { code?: unknown; status?: unknown }).code ?? (error as { status?: unknown }).status;
+    if (typeof candidate === 'string' || typeof candidate === 'number') return String(candidate).slice(0, 40);
+  }
+  return 'unknown';
+}
 
 async function findAuthUserByEmail(db: SupabaseClient, email: string): Promise<PartnerAuthUser | null> {
   for (let page = 1; ; page += 1) {
@@ -17,7 +24,7 @@ async function findAuthUserByEmail(db: SupabaseClient, email: string): Promise<P
   }
 }
 
-export async function POST(_request: Request, { params }: Context) {
+export async function POST(request: Request, { params }: Context) {
   const auth = await requirePsaAdmin();
   if ('error' in auth) return Response.json({ error: auth.error }, { status: auth.status });
   const { id } = await params;
@@ -25,11 +32,16 @@ export async function POST(_request: Request, { params }: Context) {
   if (organizationError || !organization) return Response.json({ error: 'Organisasi mitra tidak ditemukan.' }, { status: 404 });
   if (organization.status !== 'approved') return Response.json({ error: 'Akun hanya dapat dibuat untuk organisasi yang telah disetujui.' }, { status: 409 });
 
-  const password = generateTemporaryPassword();
-  let user;
+  const redirectTo = new URL(`/auth/callback?next=${encodeURIComponent('/?auth=recovery')}`, request.url).toString();
+  const userMetadata = { name: organization.pic_name, phone: organization.pic_phone };
+  let user: PartnerAuthUser | null;
   let createdAccount = false;
-  try { user = await findAuthUserByEmail(auth.db, organization.pic_email); }
-  catch { return Response.json({ error: 'Gagal memeriksa akun Supabase Auth.' }, { status: 503 }); }
+  try {
+    user = await findAuthUserByEmail(auth.db, organization.pic_email);
+  } catch (error) {
+    console.error('[admin/partner-account] user lookup failed', safeCode(error));
+    return Response.json({ error: 'Gagal memeriksa akun Supabase Auth.' }, { status: 503 });
+  }
 
   if (user && (user.app_metadata?.psa_role !== 'partner' || user.app_metadata?.partner_organization_id !== organization.id)) {
     const { data: existingProfile } = await auth.db.from('users').select('id,role,org_id').eq('email', organization.pic_email).maybeSingle();
@@ -37,24 +49,37 @@ export async function POST(_request: Request, { params }: Context) {
       return Response.json({ error: 'Email PIC sudah dipakai akun yang tidak tertaut ke organisasi ini.' }, { status: 409 });
     }
   }
-  let temporary = false;
+
   if (!user) {
-    const created = await auth.db.auth.admin.createUser({
-      email: organization.pic_email, password, email_confirm: true,
-      user_metadata: { name: organization.pic_name, phone: organization.pic_phone },
-      app_metadata: { psa_role: 'partner', must_change_password: true, partner_organization_id: organization.id },
+    const invited = await auth.db.auth.admin.inviteUserByEmail(organization.pic_email, { data: userMetadata, redirectTo });
+    if (invited.error || !invited.data.user) {
+      console.error('[admin/partner-account] invite failed', safeCode(invited.error));
+      return Response.json({ error: 'Akun mitra gagal diundang di Supabase Auth.' }, { status: 502 });
+    }
+    const claimed = await auth.db.auth.admin.updateUserById(invited.data.user.id, {
+      app_metadata: { ...invited.data.user.app_metadata, psa_role: 'partner', must_change_password: true, partner_organization_id: organization.id },
     });
-    if (created.error || !created.data.user) return Response.json({ error: 'Akun mitra gagal dibuat di Supabase Auth.' }, { status: 502 });
-    user = created.data.user;
-    temporary = true;
+    if (claimed.error || !claimed.data.user) {
+      console.error('[admin/partner-account] invite claim failed', safeCode(claimed.error));
+      return Response.json({ error: 'Claim role akun mitra gagal disimpan.' }, { status: 502 });
+    }
+    user = claimed.data.user as PartnerAuthUser;
     createdAccount = true;
   } else {
     const updated = await auth.db.auth.admin.updateUserById(user.id, {
-      app_metadata: { ...user.app_metadata, psa_role: 'partner', partner_organization_id: organization.id },
+      user_metadata: { ...(user as any).user_metadata, ...userMetadata },
+      app_metadata: { ...user.app_metadata, psa_role: 'partner', must_change_password: true, partner_organization_id: organization.id },
     });
-    if (updated.error || !updated.data.user) return Response.json({ error: 'Claim role akun mitra gagal disimpan.' }, { status: 500 });
-    user = updated.data.user;
-    temporary = user.app_metadata?.must_change_password === true;
+    if (updated.error || !updated.data.user) {
+      console.error('[admin/partner-account] claim failed', safeCode(updated.error));
+      return Response.json({ error: 'Claim role akun mitra gagal disimpan.' }, { status: 500 });
+    }
+    user = updated.data.user as PartnerAuthUser;
+    const recovery = await auth.db.auth.resetPasswordForEmail(organization.pic_email, { redirectTo });
+    if (recovery.error) {
+      console.error('[admin/partner-account] recovery delivery failed', safeCode(recovery.error));
+      return Response.json({ error: 'Akun diperbarui tetapi tautan akses one-time gagal dikirim.' }, { status: 502 });
+    }
   }
 
   const { data: linkedProfile, error: profileError } = await auth.db.from('users').select('id').eq('id', user.id).maybeSingle();
@@ -71,5 +96,9 @@ export async function POST(_request: Request, { params }: Context) {
     action: createdAccount ? 'PARTNER_AUTH_ACCOUNT_CREATED' : 'PARTNER_AUTH_ACCOUNT_LINKED', entity_type: 'user', entity_id: user.id,
     details: `Akun mitra ${organization.name} ditautkan dengan organisasi ${organization.id}.`,
   });
-  return Response.json({ ok: true, accountAlreadyExisted: !createdAccount, temporaryPassword: temporary ? password : null });
+  return Response.json({
+    ok: true,
+    accountAlreadyExisted: !createdAccount,
+    message: 'Akun mitra disiapkan. Supabase mengirim tautan akses one-time ke email PIC.',
+  });
 }

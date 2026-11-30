@@ -4,7 +4,7 @@ import { recordAuditLog } from '@/lib/audit/log';
 export const runtime = 'nodejs';
 const textFields = ['name','sector','description','website','address','province','city','pic_name','pic_role','pic_phone','collaboration_reason','collaboration_objective','target_impact','offered_contribution','collaboration_period'] as const;
 const types = ['corporate','foundation','community','university','school'];
-const criticalWhenApproved = new Set(['name']);
+const criticalWhenApproved = new Set(['name', 'pic_name', 'pic_role', 'pic_phone', 'sector', 'address']);
 
 export async function PATCH(request: Request) {
   const auth = await requirePartnerSession({ allowRevision: true });

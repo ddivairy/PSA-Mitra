@@ -44,7 +44,7 @@ function mapSessionProfile(profile: any): { user: User; organization?: PartnerOr
 export default function WorkspaceApp() {
   const router = useRouter();
   const pathname = usePathname();
-  const { role, setRole, logoutToPublic, setAuthenticatedUser } = useApp();
+  const { role, clearProfile, logoutToPublic, setAuthenticatedUser } = useApp();
   const volunteerPortalEnabled = process.env.NEXT_PUBLIC_PORTAL_VOLUNTEER_ENABLED === 'true';
   const [authChecked, setAuthChecked] = useState(false);
 
@@ -55,13 +55,13 @@ export default function WorkspaceApp() {
 
   const navigatePortal = useCallback((tab: string) => {
     if (!volunteerPortalEnabled && tab.startsWith('vol-')) {
-      setRole('public');
+      clearProfile();
       router.replace('/?portal=disabled');
       return;
     }
     const path = pathForTab(tab);
     if (path && pathname !== path) router.push(path);
-  }, [pathname, router, setRole, volunteerPortalEnabled]);
+  }, [clearProfile, pathname, router, volunteerPortalEnabled]);
 
   useEffect(() => {
     let cancelled = false;
@@ -72,12 +72,12 @@ export default function WorkspaceApp() {
         if (cancelled) return;
         if (!response.ok) {
           if (isWorkspacePath(window.location.pathname)) router.replace('/?auth=login');
-          setRole('public');
+          clearProfile();
           return;
         }
         if (profile.mustChangePassword) {
           router.replace('/?auth=force_password');
-          setRole('public');
+          clearProfile();
           return;
         }
         const sessionProfile = mapSessionProfile(profile);
@@ -90,7 +90,7 @@ export default function WorkspaceApp() {
     };
     void bootstrap();
     return () => { cancelled = true; };
-  }, [router, setAuthenticatedUser, setRole]);
+  }, [clearProfile, router, setAuthenticatedUser]);
 
   useEffect(() => {
     if (!authChecked) return;

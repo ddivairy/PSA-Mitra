@@ -7,12 +7,12 @@ Sumber: `docs/AUDIT.md`, `PRD – PSA Partnership Platform.md`, dan kode di repo
 
 | Aspek | Temuan |
 | --- | --- |
-| Metode login | Supabase Auth email dan password lewat `signInWithPassword`. |
-| Lokasi | `src/components/public/AuthModal.tsx:62`. Client browser dibuat di `:60` lewat `createClientSupabaseClient()` (`lib/supabase/client.ts:4-10`). |
+| Metode login | POST `/api/auth/login` memakai `signInWithPassword` di server. Browser tidak memanggil Supabase Auth langsung untuk login. |
+| Lokasi | `src/components/public/AuthModal.tsx:75` mengirim kredensial ke route server, lalu `:84` memuat profil dari `/api/auth/profile`. |
 | Google OAuth | Tidak ada untuk login. OAuth Google hanya dipakai Gmail API sebagai pengirim email (`lib/email/gmail.ts:6,29`). Google Fonts di `app/layout.tsx:18-22`. |
 | Registrasi | Bukan `supabase.auth.signUp`. Form publik POST ke `/api/public/volunteer-registrations` dan `/api/public/partnership-applications` (`src/components/public/PublicRegistrationPages.tsx:55,101`). Akun Auth dibuat admin lewat service role. |
-| Password recovery | `resetPasswordForEmail` di `AuthModal.tsx:104-111`, redirect ke `/auth/callback?next=/?auth=recovery`. Callback hanya `exchangeCodeForSession` (`app/auth/callback/route.ts:5-20`), bukan callback OAuth login. |
-| Ganti password awal mitra | Mode `force_password` di `AuthModal.tsx:86-93` ke POST `/api/auth/change-password-complete`, yang memakai pemeriksaan role mitra lewat helper (`app/api/auth/change-password-complete/route.ts:11`). |
+| Password recovery | `AuthModal.tsx:140` POST ke `/api/auth/reset-request`; route server memanggil `resetPasswordForEmail` dengan redirect `/auth/callback?next=/?auth=recovery`. Callback hanya `exchangeCodeForSession` (`app/auth/callback/route.ts:5-20`), bukan callback OAuth login. |
+| Ganti password akun | Mode `force_password` di `AuthModal.tsx:112` ke POST `/api/auth/change-password-complete`, yang memakai pemeriksaan role mitra lewat helper (`app/api/auth/change-password-complete/route.ts:11`). |
 | Logout | `supabase.auth.signOut()` di `src/context/AppContext.tsx:247-252`. |
 | Session refresh dan gate awal | `proxy.ts:20-51` membuat server client, memanggil `auth.getUser()` untuk menyegarkan cookie, lalu memakai `app_metadata.psa_role` untuk gate `/admin/*`, `/mitra/*`, dan `/hub`. |
 

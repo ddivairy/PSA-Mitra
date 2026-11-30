@@ -114,7 +114,7 @@ export const PartnerProgramsList: React.FC = () => {
   );
 };
 
-type ProgramReport = { id: string; file_name: string; status: string; review_notes?: string | null; notes?: string | null; url?: string | null };
+type ProgramReport = { id: string; file_name: string; status: string; review_notes?: string | null; notes?: string | null };
 const executionSteps = ['planned', 'registration_open', 'registration_closed', 'selection', 'participants_announced', 'preparing', 'ongoing', 'pending_completion'] as const;
 const statusLabels: Record<string, string> = { planned: 'Segera dibuka', registration_open: 'Pendaftaran dibuka', registration_closed: 'Pendaftaran ditutup', selection: 'Seleksi peserta', participants_announced: 'Pengumuman peserta', preparing: 'Persiapan kegiatan', ongoing: 'Sedang berlangsung', pending_completion: 'Menunggu verifikasi selesai', completed: 'Selesai', canceled: 'Dibatalkan', approved: 'Disetujui', revision_required: 'Perlu revisi', submitted: 'Menunggu review' };
 
@@ -125,6 +125,7 @@ function PartnerProgramExecutionPanel({ programId, executionStatus, announcement
   const [notes, setNotes] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [downloadingReportId, setDownloadingReportId] = useState<string | null>(null);
   useEffect(() => {
     let active = true;
     void fetch(`/api/partner/programs/${encodeURIComponent(programId)}/reports`, { cache: 'no-store' }).then(async response => {
@@ -143,6 +144,17 @@ function PartnerProgramExecutionPanel({ programId, executionStatus, announcement
       await refresh();
     } catch (reason) { setError(reason instanceof Error ? reason.message : 'Status program gagal disimpan.'); }
     finally { setBusy(false); }
+  };
+  const downloadReport = async (reportId: string) => {
+    setError('');
+    setDownloadingReportId(reportId);
+    try {
+      const response = await fetch(`/api/partner/programs/${encodeURIComponent(programId)}/reports/${encodeURIComponent(reportId)}/download`, { cache: 'no-store' });
+      const data = await response.json();
+      if (!response.ok || !data.url) throw new Error(data.error || 'Tautan laporan gagal dibuat.');
+      window.open(data.url, '_blank', 'noopener,noreferrer');
+    } catch (reason) { setError(reason instanceof Error ? reason.message : 'Tautan laporan gagal dibuat.'); }
+    finally { setDownloadingReportId(null); }
   };
   const uploadReport = async (file?: File) => {
     if (!file) return;
@@ -172,7 +184,7 @@ function PartnerProgramExecutionPanel({ programId, executionStatus, announcement
       <p className="text-xs font-bold text-slate-800">Laporan kegiatan</p>
       <textarea value={notes} onChange={event => setNotes(event.target.value)} maxLength={3000} rows={2} placeholder="Ringkasan laporan atau keterangan dokumen" className="w-full rounded-lg border border-slate-300 p-2 text-xs" />
       <label className="inline-flex cursor-pointer rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700">Unggah PDF/JPG/PNG, maks. 10 MB<input type="file" accept="application/pdf,image/jpeg,image/png" className="sr-only" disabled={busy} onChange={event => { void uploadReport(event.target.files?.[0]); event.currentTarget.value = ''; }} /></label>
-      {reports.map(report => <div key={report.id} className="text-xs text-slate-600"><a className="underline" href={report.url || undefined} target="_blank" rel="noreferrer">{report.file_name}</a> · {statusLabels[report.status] || report.status}{report.review_notes && <p className="text-orange-700">Catatan admin: {report.review_notes}</p>}</div>)}
+      {reports.map(report => <div key={report.id} className="text-xs text-slate-600"><button type="button" onClick={() => void downloadReport(report.id)} disabled={downloadingReportId === report.id} className="underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:opacity-50">{report.file_name}</button> · {statusLabels[report.status] || report.status}{report.review_notes && <p className="text-orange-700">Catatan admin: {report.review_notes}</p>}</div>)}
     </div>}
     {error && <p role="alert" className="text-xs text-rose-700">{error}</p>}
   </section>;

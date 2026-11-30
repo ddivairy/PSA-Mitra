@@ -7,13 +7,9 @@ export async function GET(_request: Request, { params }: Context) {
   const auth = await requirePsaAdmin();
   if ('error' in auth) return Response.json({ error: auth.error }, { status: auth.status });
   const { id } = await params;
-  const { data, error } = await auth.db.from('program_reports').select('*,programs!inner(title,partner_name)').eq('program_id', id).order('created_at', { ascending: false });
+  const { data, error } = await auth.db.from('program_reports').select('id,program_id,partner_id,file_name,content_type,size_bytes,notes,status,review_notes,reviewed_by,reviewed_at,created_at,programs!inner(title,partner_name)').eq('program_id', id).order('created_at', { ascending: false });
   if (error) return Response.json({ error: 'Laporan program gagal dimuat.' }, { status: 500 });
-  const reports = await Promise.all((data || []).map(async report => {
-    const signed = await auth.db.storage.from('program-reports').createSignedUrl(report.storage_path, 300);
-    return { ...report, url: signed.data?.signedUrl || null };
-  }));
-  return Response.json({ reports });
+  return Response.json({ reports: data || [] });
 }
 
 export async function PATCH(request: Request, { params }: Context) {

@@ -328,7 +328,6 @@ function ProgramDetailModalContent({ program, canApplyToProgram, hasUserApplied,
         <section className="public-card p-5"><h4 className="font-[family-name:var(--font-display)] text-base font-bold text-[var(--public-navy)]">Persyaratan relawan</h4><ul className="mt-2 space-y-1.5 text-sm text-[var(--public-muted)]">{program.requirements.map((req, idx) => <li key={idx} className="flex gap-2"><span className="text-[var(--public-blue)]">•</span><span>{req}</span></li>)}</ul></section>
       </div>
       {program.accessibilityInfo && <div className="flex items-start gap-3 rounded-xl border border-blue-100 bg-blue-50/60 p-4 text-sm text-[#35546a]"><Info size={18} className="mt-0.5 shrink-0 text-[var(--public-blue)]" aria-hidden="true" /><div><span className="font-semibold text-[var(--public-navy)]">Aksesibilitas: </span>{program.accessibilityInfo}</div></div>}
-      <div className="text-sm text-[var(--public-muted)]">Narahubung: <strong className="text-[var(--public-navy)]">{program.picName}</strong> ({program.picContact})</div>
       <div className="flex flex-col-reverse gap-3 border-t border-[var(--public-line)] pt-5 sm:flex-row sm:justify-end">
         <button type="button" onClick={onClose} className="public-btn-secondary !rounded-xl">Tutup</button>
         {!canApplyToProgram ? (

@@ -22,7 +22,7 @@ export function useAuthUI() {
 export function AuthUIProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
-  const { setRole } = useApp();
+  const { clearProfile } = useApp();
   const [isOpen, setIsOpen] = useState(false);
   const [mode, setMode] = useState<AuthMode>('login');
 
@@ -54,12 +54,12 @@ export function AuthUIProvider({ children }: { children: React.ReactNode }) {
 
   const handleSuccess = useCallback((newRole: 'volunteer' | 'partner' | 'admin' | 'staf_internal' | 'magang' | 'super_admin') => {
     if (process.env.NEXT_PUBLIC_PORTAL_VOLUNTEER_ENABLED !== 'true' && newRole === 'volunteer') {
-      setRole('public');
+      clearProfile();
       router.replace('/?portal=disabled');
       return;
     }
     router.push(getPostLoginRedirect(newRole));
-  }, [router, setRole]);
+  }, [clearProfile, router]);
 
   return (
     <AuthUIContext.Provider value={{ openAuth, closeAuth }}>
