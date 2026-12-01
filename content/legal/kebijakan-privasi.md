@@ -72,7 +72,7 @@ Kami tidak menjual data pribadi Anda. Data hanya dapat diakses atau dibagikan ke
 
 ## 6. Transfer data ke luar Indonesia
 
-Server penyedia layanan teknologi kami dapat berada di luar Indonesia (Singapura). Jika data Anda diproses di luar wilayah Indonesia, kami memastikan penyedia tersebut menerapkan tingkat pelindungan data yang memadai dan sesuai dengan ketentuan peraturan perundang-undangan yang berlaku.
+Server penyedia layanan teknologi kami dapat berada di luar Indonesia (Jepang). Jika data Anda diproses di luar wilayah Indonesia, kami memastikan penyedia tersebut menerapkan tingkat pelindungan data yang memadai dan sesuai dengan ketentuan peraturan perundang-undangan yang berlaku.
 
 ## 7. Berapa lama kami menyimpan data
 
