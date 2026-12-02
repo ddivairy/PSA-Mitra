@@ -22,6 +22,7 @@ import { GeographicGenderAnalytics } from '@/src/components/admin/GeographicGend
 import { AdminUsersActivity } from '@/src/components/admin/AdminUsersActivity';
 import { AdminEmailFollowups } from '@/src/components/admin/AdminEmailFollowups';
 import { AdminBannerManagement } from '@/src/components/admin/AdminBannerManagement';
+import { AdminAccountSettings } from '@/src/components/admin/AdminAccountSettings';
 import { AdminIntakeReview } from '@/src/components/admin/AdminIntakeReview';
 import { ProgramsDirectory } from '@/src/components/public/ProgramsDirectory';
 import {
@@ -32,6 +33,7 @@ import {
   tabFromPath,
 } from '@/src/lib/public-navigation';
 import type { Program, User, PartnerOrganization } from '@/src/types';
+import { workspaceRoleFor } from '@/src/lib/workspace-navigation.mjs';
 
 function mapSessionProfile(profile: any): { user: User; organization?: PartnerOrganization } {
   const raw = profile.profile;
@@ -48,7 +50,7 @@ export default function WorkspaceApp() {
   const volunteerPortalEnabled = process.env.NEXT_PUBLIC_PORTAL_VOLUNTEER_ENABLED === 'true';
   const [authChecked, setAuthChecked] = useState(false);
 
-  const workspaceRole = role === 'super_admin' ? 'admin' : role;
+  const workspaceRole = workspaceRoleFor(role);
   const routeTab = tabFromPath(pathname);
   const activeTab = routeTab ?? defaultTabForRole(workspaceRole) ?? 'vol-dashboard';
   const workspaceLoading = !authChecked;
@@ -203,6 +205,7 @@ export default function WorkspaceApp() {
               {activeTab === 'admin-users-activity' && <AdminUsersActivity />}
               {activeTab === 'admin-email-followups' && <AdminEmailFollowups />}
               {activeTab === 'admin-banners' && <AdminBannerManagement />}
+              {activeTab === 'admin-settings' && <AdminAccountSettings />}
             </>
           )}
 

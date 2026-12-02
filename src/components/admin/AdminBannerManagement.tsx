@@ -155,7 +155,7 @@ export const AdminBannerManagement: React.FC = () => {
           <h1 className="text-2xl font-bold text-[var(--public-navy)]">Banner Carousel</h1>
           <p className="mt-1 text-sm text-[var(--public-muted)]">Kelola banner beranda, jadwal tayang, urutan, dan pratinjau.</p>
         </div>
-        <div className="flex gap-2"><Button variant="secondary" onClick={() => void load()} loading={loading}>Muat ulang</Button><Button iconLeft={<Plus size={16} />} onClick={openCreate}>Tambah banner</Button></div>
+        <div className="flex gap-2"><Button variant="soft" onClick={() => void load()} loading={loading}>Muat ulang</Button><Button variant="success" iconLeft={<Plus size={16} />} onClick={openCreate}>Tambah banner</Button></div>
       </div>
 
       {feedback ? <div className={`rounded-xl border px-4 py-3 text-sm ${feedback.tone === 'success' ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-rose-200 bg-rose-50 text-rose-700'}`}>{feedback.text}</div> : null}
@@ -163,7 +163,7 @@ export const AdminBannerManagement: React.FC = () => {
 
       <Card className="p-4 sm:p-5">
         {loading ? <div className="space-y-3">{Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-24 w-full" />)}</div>
-        : banners.length === 0 ? <EmptyState title="Belum ada banner" description="Tambahkan banner untuk menggantikan fallback beranda." action={<Button onClick={openCreate}>Tambah banner</Button>} />
+        : banners.length === 0 ? <EmptyState title="Belum ada banner" description="Tambahkan banner untuk menggantikan fallback beranda." action={<Button variant="success" onClick={openCreate}>Tambah banner</Button>} />
         : <div className="space-y-3">{banners.map((b, idx) => (
           <div key={b.id} className="rounded-xl border border-[var(--public-line)] bg-white p-4">
             <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
@@ -177,11 +177,11 @@ export const AdminBannerManagement: React.FC = () => {
                 <p className="text-xs text-[var(--public-muted)]">Tayang: {b.startsAt ? new Date(b.startsAt).toLocaleString('id-ID') : 'sekarang'} - {b.endsAt ? new Date(b.endsAt).toLocaleString('id-ID') : 'tanpa batas'}</p>
               </div>
               <div className="flex flex-wrap gap-2">
-                <Button variant="secondary" size="sm" iconLeft={<ArrowUp size={14} />} onClick={() => void move(b.id, 'up')} disabled={busy || idx === 0}>Naik</Button>
-                <Button variant="secondary" size="sm" iconLeft={<ArrowDown size={14} />} onClick={() => void move(b.id, 'down')} disabled={busy || idx === banners.length - 1}>Turun</Button>
-                <Button variant="secondary" size="sm" iconLeft={<Eye size={14} />} onClick={() => setPreview(b)}>Pratinjau</Button>
-                <Button variant="secondary" size="sm" iconLeft={<Pencil size={14} />} onClick={() => openEdit(b)}>Edit</Button>
-                <Button variant="secondary" size="sm" onClick={() => void toggleActive(b)} disabled={busy}>{b.isActive ? 'Nonaktifkan' : 'Aktifkan'}</Button>
+                <Button variant="soft" size="sm" iconLeft={<ArrowUp size={14} />} onClick={() => void move(b.id, 'up')} disabled={busy || idx === 0}>Naik</Button>
+                <Button variant="soft" size="sm" iconLeft={<ArrowDown size={14} />} onClick={() => void move(b.id, 'down')} disabled={busy || idx === banners.length - 1}>Turun</Button>
+                <Button variant="soft" size="sm" iconLeft={<Eye size={14} />} onClick={() => setPreview(b)}>Pratinjau</Button>
+                <Button variant="soft" size="sm" iconLeft={<Pencil size={14} />} onClick={() => openEdit(b)}>Edit</Button>
+                <Button variant={b.isActive ? 'soft' : 'success'} size="sm" onClick={() => void toggleActive(b)} disabled={busy}>{b.isActive ? 'Nonaktifkan' : 'Aktifkan'}</Button>
                 <Button variant="danger" size="sm" iconLeft={<Trash2 size={14} />} onClick={() => setConfirmDelete(b)}>Hapus</Button>
               </div>
             </div>
@@ -214,8 +214,8 @@ export const AdminBannerManagement: React.FC = () => {
           </div>
           {previewSlides.length > 0 ? <div className="border-t border-[var(--public-line)] pt-4"><p className="mb-3 text-sm font-semibold text-[var(--public-navy)]">Pratinjau</p><div className="[&_.public-container]:!max-w-none [&_.public-container]:!px-0 [&_.public-container]:!pt-0"><BannerCarousel slides={previewSlides} /></div></div> : null}
           <div className="flex justify-end gap-2 pt-2">
-            <Button variant="secondary" onClick={() => setModal(null)} disabled={busy}>Batal</Button>
-            <Button onClick={() => void save()} loading={busy}>Simpan</Button>
+            <Button variant="soft" onClick={() => setModal(null)} disabled={busy}>Batal</Button>
+            <Button variant="success" onClick={() => void save()} loading={busy}>Simpan</Button>
           </div>
         </div>
       </Modal>
@@ -227,7 +227,7 @@ export const AdminBannerManagement: React.FC = () => {
       <Modal isOpen={!!confirmDelete} onClose={() => !busy && setConfirmDelete(null)} title="Hapus banner">
         {confirmDelete ? <div className="space-y-4">
           <p className="text-sm text-[var(--public-muted)]">Hapus banner <span className="font-semibold text-[var(--public-navy)]">{confirmDelete.title}</span>? Tindakan ini dicatat di audit log.</p>
-          <div className="flex justify-end gap-2"><Button variant="secondary" onClick={() => setConfirmDelete(null)} disabled={busy}>Batal</Button><Button variant="danger" onClick={() => void remove()} loading={busy}>Hapus</Button></div>
+          <div className="flex justify-end gap-2"><Button variant="soft" onClick={() => setConfirmDelete(null)} disabled={busy}>Batal</Button><Button variant="danger" onClick={() => void remove()} loading={busy}>Hapus</Button></div>
         </div> : null}
       </Modal>
     </div>

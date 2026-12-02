@@ -19,6 +19,7 @@ test('round-trip tab -> path -> tab untuk semua tab', () => {
 test('alias lama tetap dipetakan ke tab kanonik', () => {
   assert.equal(tabFromPath('/admin/proposal'), 'admin-proposals');
   assert.equal(tabFromPath('/admin/audit'), 'admin-users-activity');
+  assert.equal(tabFromPath('/admin/pengaturan-akun'), 'admin-settings');
 });
 
 test('path tidak dikenal mengembalikan null', () => {

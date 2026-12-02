@@ -18,6 +18,7 @@ export const PORTAL_PATHS = Object.freeze({
   'admin-users-activity': '/admin/users-activity',
   'admin-email-followups': '/admin/email-followups',
   'admin-banners': '/admin/banner',
+  'admin-settings': '/admin/pengaturan-akun',
 });
 
 export const WORKSPACE_PREFIXES = Object.freeze(['/admin', '/mitra', '/relawan']);

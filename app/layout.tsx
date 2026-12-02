@@ -1,6 +1,7 @@
 import '@/styles/globals.css';
 import type { Metadata } from 'next';
 import { AppProvider } from '@/src/context/AppContext';
+import { ToastProvider } from '@/src/components/ui/Toast';
 
 const noindex = process.env.NEXT_PUBLIC_NOINDEX === 'true';
 
@@ -29,7 +30,9 @@ export default function RootLayout({
         />
       </head>
       <body>
-        <AppProvider>{children}</AppProvider>
+        <ToastProvider>
+          <AppProvider>{children}</AppProvider>
+        </ToastProvider>
       </body>
     </html>
   );

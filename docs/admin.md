@@ -14,8 +14,9 @@ Dokumen ini menjelaskan halaman dan fungsi yang tersedia untuk peran Admin PSA p
 | Analytics | `/admin/analitik` | Analitik wilayah, gender, performa mitra/program, dan ekspor CSV |
 | Users & Activity | `/admin/users-activity` | Akun dan role, notifikasi, serta audit log |
 | Email Follow-up | `/admin/email-followups` | Menyiapkan follow-up email atau WhatsApp dan melihat riwayatnya |
+| Pengaturan Akun | `/admin/pengaturan-akun` | Memperbarui nama dan telepon serta mengirim tautan reset kata sandi |
 
-Overview, Mitra, Program, Peserta, Analytics, dan Email Follow-up tercantum pada navigasi admin. Dashboard dan Users & Activity juga dapat dibuka lewat pintasan di workspace atau URL masing-masing.
+Overview, Mitra, Program, Peserta, Analytics, Email Follow-up, dan Pengaturan Akun tercantum pada navigasi admin. Dashboard dan Users & Activity juga dapat dibuka lewat pintasan di workspace atau URL masing-masing. Menu Pengguna & Role hanya tampil untuk super admin.
 
 ## Halaman dan fitur
 
@@ -115,7 +116,7 @@ Admin dapat mengunduh laporan CSV yang berisi ringkasan mitra, program, gender, 
 Halaman ini mencakup tiga area:
 
 - **Pengguna & role:** ringkasan jumlah akun per role, pencarian nama/email/role, status verifikasi email, dan daftar akun.
-- **Hak akses per role:** ringkasan cakupan akses relawan, mitra, dan admin. Halaman ini menjelaskan akses; pengelolaan role per akun belum tersedia di sini.
+- **Hak akses per role:** ringkasan cakupan akses relawan, mitra, dan admin. Pengelolaan role per akun hanya tersedia untuk super admin.
 - **Notifikasi:** menampilkan notifikasi, memfilter notifikasi yang belum dibaca, serta menandai notifikasi milik admin yang sedang masuk sebagai dibaca.
 - **Audit log:** mencari aktivitas berdasarkan aktor, aksi, detail, atau jenis entitas dan melihat waktu, aktor, role, aksi, serta entitas yang terdampak.
 
@@ -129,6 +130,12 @@ Halaman ini mencakup tiga area:
 - Email hasil seleksi dikirim sebagai bagian dari aksi admin yang menyimpan keputusan final; status gagal dicatat dan dapat ditindaklanjuti melalui Follow-up Email. `sent` berarti Gmail menerima permintaan, bukan bukti email telah dibaca.
 - WhatsApp menyiapkan tautan `wa.me`; admin masih perlu membuka aplikasi dan mengirim pesan secara manual.
 - Melihat log follow-up dan memuat ulang riwayat. Status “siap dibuka” untuk WhatsApp tidak berarti pesan sudah dikirim.
+
+### 9. Pengaturan Akun
+
+- Memperbarui nama lengkap dan nomor telepon akun admin melalui Supabase Auth.
+- Menampilkan email akun sebagai data baca saja.
+- Mengirim tautan reset kata sandi ke email akun melalui Supabase Auth.
 
 ## Batasan dan catatan operasional
 
@@ -148,3 +155,4 @@ Halaman ini mencakup tiga area:
 - Analytics: [`GeographicGenderAnalytics.tsx`](../src/components/admin/GeographicGenderAnalytics.tsx)
 - Pengguna, notifikasi, dan audit: [`AdminUsersActivity.tsx`](../src/components/admin/AdminUsersActivity.tsx)
 - Follow-up: [`AdminEmailFollowups.tsx`](../src/components/admin/AdminEmailFollowups.tsx)
+- Pengaturan akun admin: [`AdminAccountSettings.tsx`](../src/components/admin/AdminAccountSettings.tsx)

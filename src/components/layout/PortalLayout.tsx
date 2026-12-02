@@ -1,10 +1,10 @@
 'use client';
 
 import React, { useState, useRef, useEffect } from 'react';
-import { 
-  Users, 
-  Building2, 
-  LogOut, 
+import {
+  Users,
+  Building2,
+  LogOut,
   Home,
   FileText,
   UserCheck,
@@ -17,18 +17,44 @@ import {
   Plus,
   Mail,
   Settings,
-  ImageIcon
+  ImageIcon,
+  ShieldCheck,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { dashboardTabForRole } from '../../lib/public-navigation';
+import {
+  dashboardClassFor,
+  isAdminRole,
+  kpiVariantFor,
+  menuForRole,
+  portalClassFor,
+  roleLabelFor,
+} from '../../lib/workspace-navigation.mjs';
+import { Button } from '../ui';
 const psaLogo = '/images/2D PSA LOGO.png';
 
-interface PortalNavItem {
+const iconByName = {
+  Users,
+  Building2,
+  FileText,
+  UserCheck,
+  FolderGit2,
+  BarChart3,
+  LayoutDashboard,
+  Gauge,
+  Search,
+  Mail,
+  Settings,
+  ImageIcon,
+  ShieldCheck,
+} as const;
+
+type PortalNavItem = {
   id: string;
   label: string;
   icon: React.ComponentType<{ size?: number; className?: string }>;
   badge?: string | number;
-}
+};
 
 interface PortalLayoutProps {
   currentTab: string;
@@ -62,46 +88,58 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({
 
   const [topSearchQuery, setTopSearchQuery] = useState('');
   const [showNotifPopover, setShowNotifPopover] = useState(false);
+  const [showProfilePopover, setShowProfilePopover] = useState(false);
   const railRef = useRef<HTMLElement>(null);
+  const notifMenuRef = useRef<HTMLDivElement>(null);
+  const profileMenuRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => setShowNotifPopover(false), [currentTab]);
+  useEffect(() => {
+    setShowNotifPopover(false);
+    setShowProfilePopover(false);
+  }, [currentTab]);
+
+  useEffect(() => {
+    if (!showNotifPopover && !showProfilePopover) return;
+    const handlePointerDown = (event: PointerEvent) => {
+      const target = event.target as Node | null;
+      if (!target) return;
+      if (showNotifPopover && !notifMenuRef.current?.contains(target)) setShowNotifPopover(false);
+      if (showProfilePopover && !profileMenuRef.current?.contains(target)) setShowProfilePopover(false);
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      setShowNotifPopover(false);
+      setShowProfilePopover(false);
+    };
+    document.addEventListener('pointerdown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [showNotifPopover, showProfilePopover]);
 
   const pendingPartnerships = partners.filter(p => ['submitted', 'under_review', 'revision_required'].includes(p.status)).length;
   const pendingProposals = programs.filter(p => ['submitted', 'under_review', 'revision_required'].includes(p.proposalStatus)).length;
   const volunteerPending = applications.filter(a => (a.volunteerId === currentUser?.id) && (a.status === 'under_review' || a.status === 'submitted')).length;
 
-  let navItems: PortalNavItem[] = [];
-  if (role === 'volunteer') {
-    navItems = [
-      { id: 'vol-dashboard', label: 'Dashboard', icon: LayoutDashboard },
-      { id: 'vol-applications', label: 'Aplikasi Saya', icon: FileText, badge: volunteerPending > 0 ? `${volunteerPending}` : undefined },
-      { id: 'vol-profile', label: 'Profil Saya', icon: UserCheck },
-      { id: 'public-programs', label: 'Program PSA', icon: Search },
-    ];
-  } else if (role === 'partner') {
-    navItems = [
-      { id: 'part-dashboard', label: 'Dashboard', icon: LayoutDashboard },
-      { id: 'part-programs', label: 'Program Kolaborasi', icon: FolderGit2 },
-      { id: 'part-participants', label: 'Data Relawan', icon: Users },
-      { id: 'part-analytics', label: 'Analitik Program', icon: BarChart3 },
-      { id: 'part-organization', label: 'Profil Organisasi', icon: Building2 },
-      { id: 'part-settings', label: 'Pengaturan Akun', icon: Settings },
-    ];
-  } else if (role === 'admin') {
-    navItems = [
-      { id: 'admin-overview', label: 'Overview', icon: Gauge },
-      { id: 'admin-partnerships', label: 'Mitra', icon: Building2, badge: pendingPartnerships > 0 ? `${pendingPartnerships}` : undefined },
-      { id: 'admin-proposals', label: 'Program', icon: FolderGit2, badge: pendingProposals > 0 ? `${pendingProposals}` : undefined },
-      { id: 'admin-applications', label: 'Peserta', icon: Users },
-      { id: 'admin-analytics', label: 'Analytics', icon: BarChart3 },
-      { id: 'admin-email-followups', label: 'Email Follow-up', icon: Mail },
-      { id: 'admin-banners', label: 'Banner', icon: ImageIcon },
-    ];
-  }
+  const navItems: PortalNavItem[] = menuForRole(role, { pendingPartnerships, pendingProposals, volunteerPending }).map((item) => ({
+    id: item.id,
+    label: item.label,
+    icon: iconByName[item.icon as keyof typeof iconByName] ?? Search,
+    badge: item.badge,
+  }));
 
   const userName = currentUser?.name ? currentUser.name.split(' ')[0] : 'Pengguna';
   const userInitial = userName.charAt(0).toUpperCase();
   const dashboardTab = dashboardTabForRole(role);
+  const profileAction = isAdminRole(role)
+    ? { tab: 'admin-settings', label: 'Pengaturan akun' }
+    : role === 'partner'
+      ? { tab: 'part-settings', label: 'Pengaturan akun' }
+      : role === 'volunteer'
+        ? { tab: 'vol-profile', label: 'Profil saya' }
+        : null;
 
   const currentOrg = partners.find(partner => partner.id === currentUser?.orgId) || partners[0];
   const orgPrograms = programs.filter(program => program.partnerId === currentOrg?.id);
@@ -109,15 +147,16 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({
   const orgApplications = applications.filter(application => orgProgramIds.includes(application.programId));
   const userApplications = applications.filter(application => application.volunteerId === currentUser?.id || application.volunteerEmail === currentUser?.email);
   const pageTitle = navItems.find(item => item.id === currentTab)?.label || 'Dashboard';
-  const roleLabel = role === 'admin' ? 'Admin PSA' : role === 'partner' ? 'Mitra' : 'Relawan';
-  const kpis = role === 'admin'
+  const roleLabel = roleLabelFor(role);
+  const kpiVariant = kpiVariantFor(role);
+  const kpis = kpiVariant === 'admin'
     ? [
         { label: 'Mitra menunggu', value: pendingPartnerships },
         { label: 'Proposal ditinjau', value: pendingProposals },
         { label: 'Total aplikasi', value: applications.length },
         { label: 'Mitra disetujui', value: partners.filter(partner => partner.status === 'approved').length },
       ]
-    : role === 'partner'
+    : kpiVariant === 'partner'
       ? [
           { label: 'Program', value: orgPrograms.length },
           { label: 'Relawan mendaftar', value: orgApplications.length },
@@ -149,7 +188,7 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({
   };
 
   return (
-    <div className={`app-wrapper ${role === 'admin' ? 'admin-portal' : ''}`}>
+    <div className={`app-wrapper ${portalClassFor(role)}`}>
       {/* 
         ========================================================================
         AUTHENTIC SIDE RAIL NAVIGATION (from style.html)
@@ -284,14 +323,16 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({
                   <span className="min-w-0 whitespace-normal text-center leading-tight">Buat Proposal Program Baru</span>
                 </button>
               )}
-              <div className="relative">
+              <div className="relative" ref={notifMenuRef}>
                 <button
                   type="button"
                   className="round-action"
                   aria-label="Notifikasi"
                   title="Notifikasi"
                   aria-expanded={showNotifPopover}
+                  aria-controls="notification-popover"
                   onClick={() => {
+                    setShowProfilePopover(false);
                     setShowNotifPopover(open => !open);
                     markNotificationsAsRead();
                   }}
@@ -300,7 +341,7 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({
                   {unreadNotifsCount > 0 && <span className="dot" aria-hidden="true" />}
                 </button>
                 {showNotifPopover && (
-                  <div className="absolute right-0 z-50 mt-2 w-80 max-w-[calc(100vw-32px)] rounded-2xl border border-slate-100 bg-white py-2 shadow-xl">
+                  <div id="notification-popover" className="absolute right-0 z-50 mt-2 w-80 max-w-[calc(100vw-32px)] rounded-2xl border border-slate-100 bg-white py-2 shadow-xl" role="region" aria-label="Notifikasi">
                     <div className="flex items-center justify-between border-b border-slate-100 px-4 py-2">
                       <span className="text-xs font-bold text-[#0F172A]">Notifikasi</span>
                       <span className="text-[10px] text-[#64748B]">{notifications.length} pembaruan</span>
@@ -321,8 +362,58 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({
                   </div>
                 )}
               </div>
-              <div className="avatar" role="img" aria-label={`${userName} avatar`}>
-                {userInitial}
+              <div className="relative" ref={profileMenuRef}>
+                <button
+                  type="button"
+                  className="avatar cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--public-focus,#1d65ad)]"
+                  aria-label="Buka detail profil"
+                  title="Detail profil"
+                  aria-expanded={showProfilePopover}
+                  aria-controls="profile-popover"
+                  onClick={() => {
+                    setShowNotifPopover(false);
+                    setShowProfilePopover(open => !open);
+                  }}
+                >
+                  <span aria-hidden="true">{userInitial}</span>
+                </button>
+                {showProfilePopover && (
+                  <div id="profile-popover" className="absolute right-0 z-50 mt-2 w-80 max-w-[calc(100vw-32px)] overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-xl" role="region" aria-label="Detail profil">
+                    <div className="flex items-center gap-3 border-b border-slate-100 px-4 py-3">
+                      <span className="avatar h-11 w-11 shrink-0 text-sm" aria-hidden="true">{userInitial}</span>
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-bold text-[#0F172A]">{currentUser?.name || 'Pengguna'}</p>
+                        <p className="text-xs text-[#64748B]">{roleLabel}</p>
+                      </div>
+                    </div>
+                    <dl className="space-y-2 px-4 py-3 text-xs">
+                      <div className="flex gap-3">
+                        <dt className="w-14 shrink-0 font-semibold text-[#475569]">Email</dt>
+                        <dd className="min-w-0 break-all text-[#0F172A]">{currentUser?.email || 'Belum tersedia'}</dd>
+                      </div>
+                      <div className="flex gap-3">
+                        <dt className="w-14 shrink-0 font-semibold text-[#475569]">Telepon</dt>
+                        <dd className="text-[#0F172A]">{currentUser?.phone || 'Belum diisi'}</dd>
+                      </div>
+                    </dl>
+                    {profileAction && (
+                      <div className="border-t border-slate-100 p-3">
+                        <Button
+                          variant="soft"
+                          size="sm"
+                          className="w-full"
+                          iconLeft={<Settings size={15} aria-hidden="true" />}
+                          onClick={() => {
+                            setShowProfilePopover(false);
+                            onNavigate(profileAction.tab);
+                          }}
+                        >
+                          {profileAction.label}
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
               {role === 'volunteer' && (
                 <button type="button" onClick={handleActionClick} className="round-action round-action-primary" aria-label={getActionLabel().replace(/^\+\s*/, '')} title={getActionLabel().replace(/^\+\s*/, '')}>
@@ -334,13 +425,13 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({
         </header>
 
         {/* Main Content Area */}
-        <main className={`dashboard-main ${role === 'partner' ? 'partner-dashboard-main' : 'pt-2'} ${role === 'admin' ? 'admin-dashboard-main' : ''}`}>
-          {currentTab.endsWith('dashboard') && !(role === 'admin' && (!adminWorkspaceReady || adminWorkspaceError)) && (
+        <main className={`dashboard-main ${dashboardClassFor(role)}`}>
+          {currentTab.endsWith('dashboard') && !(isAdminRole(role) && (!adminWorkspaceReady || adminWorkspaceError)) && (
             <section className="kpi-grid" aria-label="Ringkasan metrik">
               {kpis.map(kpi => <article className="kpi-card" key={kpi.label}><span>{kpi.value}</span><p>{kpi.label}</p></article>)}
             </section>
           )}
-          {role === 'admin' && adminWorkspaceError ? (
+          {isAdminRole(role) && adminWorkspaceError ? (
             <div role="alert" className="m-4 rounded-xl border border-rose-200 bg-rose-50 p-6 text-sm text-rose-800">{adminWorkspaceError}</div>
           ) : children}
         </main>

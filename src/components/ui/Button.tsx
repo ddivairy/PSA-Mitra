@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 
-type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
+type ButtonVariant = 'primary' | 'secondary' | 'soft' | 'success' | 'ghost' | 'danger';
 type ButtonSize = 'sm' | 'md' | 'lg';
 
 type CommonProps = {
@@ -22,21 +22,23 @@ type ButtonAsLink = CommonProps & Omit<React.AnchorHTMLAttributes<HTMLAnchorElem
 export type ButtonProps = ButtonAsButton | ButtonAsLink;
 
 const variantClasses: Record<ButtonVariant, string> = {
-  primary: 'bg-[var(--public-blue)] text-white shadow-[0_8px_24px_rgba(52,121,197,0.28)] hover:bg-[var(--public-blue-strong)] border border-transparent',
-  secondary: 'bg-white text-[var(--public-navy)] border border-[var(--public-line-strong)] hover:bg-[var(--public-surface-alt)]',
-  ghost: 'bg-transparent text-[var(--public-navy)] border border-transparent hover:bg-[var(--public-blue-soft)]',
-  danger: 'bg-[var(--public-danger)] text-white border border-transparent hover:bg-[#b91c1c]',
+  primary: 'bg-[var(--public-blue,#2d6eae)] text-white shadow-[0_8px_24px_rgba(52,121,197,0.28)] hover:bg-[var(--public-blue-strong,#2868ad)] border border-transparent',
+  secondary: 'bg-white text-[var(--public-navy,#0b2238)] border border-[var(--public-line-strong,#c8dced)] hover:bg-[var(--public-surface-alt,#f7fbff)]',
+  soft: 'bg-[#edf6f1] text-[#1f5a43] border border-[#cfe4d8] hover:border-[#b7d7c4] hover:bg-[#e2f0e8]',
+  success: 'bg-[var(--public-success,#059669)] text-white shadow-[0_8px_24px_rgba(5,150,105,0.24)] hover:bg-[#047857] border border-transparent',
+  ghost: 'bg-transparent text-[var(--public-navy,#0b2238)] border border-transparent hover:bg-[var(--public-blue-soft,#e8f2fc)]',
+  danger: 'bg-[var(--public-danger,#dc2626)] text-white border border-transparent hover:bg-[#b91c1c]',
 };
 
 const sizeClasses: Record<ButtonSize, string> = {
-  sm: 'min-h-11 px-3.5 text-sm rounded-[var(--public-radius-sm)]',
-  md: 'min-h-11 px-5 text-sm rounded-[var(--public-radius-md)]',
-  lg: 'min-h-12 px-6 text-base rounded-[var(--public-radius-md)]',
+  sm: 'min-h-11 px-3.5 text-sm rounded-[var(--public-radius-sm,0.625rem)]',
+  md: 'min-h-11 px-5 text-sm rounded-[var(--public-radius-md,0.875rem)]',
+  lg: 'min-h-12 px-6 text-base rounded-[var(--public-radius-md,0.875rem)]',
 };
 
 export function buttonClasses({ variant = 'primary', size = 'md', className = '', loading = false, disabled = false }: CommonProps & { disabled?: boolean }) {
   return [
-    'inline-flex items-center justify-center gap-2 font-semibold transition-[background-color,color,border-color,box-shadow,transform] duration-[var(--public-duration-fast)] ease-out focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--public-focus)] disabled:opacity-55 disabled:pointer-events-none',
+    'inline-flex items-center justify-center gap-2 font-semibold transition-[background-color,color,border-color,box-shadow,transform] duration-[var(--public-duration-fast,160ms)] ease-out focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--public-focus,#1d65ad)] disabled:opacity-55 disabled:pointer-events-none',
     variantClasses[variant],
     sizeClasses[size],
     loading ? 'cursor-progress' : '',

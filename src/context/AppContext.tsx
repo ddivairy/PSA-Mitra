@@ -16,6 +16,7 @@ import {
   PublicationStatus,
 } from '../types';
 import { createClientSupabaseClient } from '../../lib/supabase/client';
+import { isAdminRole } from '../lib/workspace-navigation.mjs';
 
 interface AppContextType {
   role: UserRole;
@@ -154,7 +155,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Admin and partner workspaces are populated by role-checked server APIs.
   useEffect(() => {
-    if (role === 'admin') void refreshAdminWorkspace();
+    if (isAdminRole(role)) void refreshAdminWorkspace();
   }, [role, refreshAdminWorkspace]);
 
   const refreshPublicDirectory = useCallback(async () => {
@@ -438,7 +439,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     addAuditLog('PARTNERSHIP_SUBMITTED', 'partnership', orgId, `Pengajuan kemitraan dikirimkan oleh organisasi ${orgId}`);
     
     // Admin notification
-    const adminUser = users.find(u => u.role === 'admin');
+    const adminUser = users.find(u => isAdminRole(u.role));
     if (adminUser) {
       addNotification(adminUser.id, 'Pengajuan Kemitraan Baru', 'Ada organisasi baru yang mengirimkan permohonan kemitraan. Mohon ditinjau.', 'partnership');
     }
