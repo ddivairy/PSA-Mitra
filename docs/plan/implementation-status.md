@@ -19,7 +19,7 @@ Approval mengirim tautan undangan atau recovery melalui Supabase Admin API. Kata
 
 Follow-up hanya berjalan atas aksi admin. Gmail API memerlukan `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REFRESH_TOKEN` dengan scope `gmail.send`, dan `GMAIL_FROM` sebagai rahasia server. Email `sent` berarti Gmail menerima permintaan. WhatsApp menggunakan `wa.me`; status `prepared` hanya berarti pesan siap dibuka, bukan terkirim.
 
-Tambahkan URL redirect Supabase Auth `https://<domain>/auth/callback` untuk reset password. `SUPABASE_SERVICE_ROLE_KEY` harus disimpan server-side dan tidak boleh memakai prefix `NEXT_PUBLIC_`.
+Atur `NEXT_PUBLIC_APP_URL=https://psa-mitra.vercel.app` untuk `redirectTo` tautan undangan dan reset password. Di Supabase Dashboard, set **Site URL** ke origin produksi yang sama dan daftarkan `https://psa-mitra.vercel.app/auth/callback` pada **Redirect URLs**; jangan membiarkan `http://localhost:5000` pada konfigurasi produksi. `SUPABASE_SERVICE_ROLE_KEY` harus disimpan server-side dan tidak boleh memakai prefix `NEXT_PUBLIC_`.
 
 ## Perubahan alur program dan pendaftar
 

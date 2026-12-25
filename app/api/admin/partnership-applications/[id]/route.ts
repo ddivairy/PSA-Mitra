@@ -2,6 +2,7 @@ import { requirePsaAdmin } from '@/lib/supabase/server-admin';
 import { recordAuditLog } from '@/lib/audit/log';
 import { sendPartnerCredentialEmail } from '@/lib/email/send-partner-credential';
 import { validatePartnershipDecision } from '@/lib/partnership/decision.mjs';
+import { buildAuthCallbackRedirect } from '@/lib/auth/site-url.mjs';
 
 export const runtime = 'nodejs';
 type Context = { params: Promise<{ id: string }> };
@@ -93,11 +94,17 @@ export async function PATCH(request: Request, { params }: Context) {
     });
   }
 
+  let redirectTo: string;
+  try {
+    redirectTo = buildAuthCallbackRedirect(request.url);
+  } catch {
+    return Response.json({ error: 'Konfigurasi URL aplikasi untuk tautan autentikasi belum valid.' }, { status: 503 });
+  }
+
   const cutoff = new Date(Date.now() - 10 * 60 * 1000).toISOString();
   const claim = await auth.db.from('partnership_applications').update({ account_status: 'creating', account_error: null, updated_at: new Date().toISOString() }).eq('id', id).or(`account_status.in.(not_created,failed),and(account_status.eq.creating,updated_at.lt.${cutoff})`).select('id').maybeSingle();
   if (claim.error || !claim.data) return Response.json({ error: 'Approval lain sedang memproses pengajuan ini. Muat ulang sebelum mencoba lagi.' }, { status: 409 });
 
-  const redirectTo = new URL(`/auth/callback?next=${encodeURIComponent('/?auth=recovery')}`, request.url).toString();
   const userMetadata = { name: application.pic_name, phone: application.pic_phone };
   const { data: existingList, error: listError } = await auth.db.auth.admin.listUsers({ page: 1, perPage: 1000 });
   if (listError) {

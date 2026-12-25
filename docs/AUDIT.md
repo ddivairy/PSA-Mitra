@@ -84,13 +84,14 @@ Salin `.env.example` menjadi `.env.local`. Jangan commit `.env.local` dan jangan
 | `PORTAL_VOLUNTEER_ENABLED` | Server | Opsional, default `false` | Flag server portal relawan |
 | `NEXT_PUBLIC_PORTAL_VOLUNTEER_ENABLED` | Browser | Opsional, default `false` | Flag browser portal relawan, harus `true` bersama flag server |
 | `NEXT_PUBLIC_PRESENSI_URL` | Browser | Opsional, default kosong | URL aplikasi eksternal Presensi Magang; kartu di `/hub` disembunyikan bila kosong |
+| `NEXT_PUBLIC_APP_URL` | Server + browser | Wajib di production | Origin aplikasi (`https://psa-mitra.vercel.app`) untuk `redirectTo` tautan undangan dan reset Supabase |
 | `GOOGLE_CLIENT_ID` | Server | Opsional | OAuth client Gmail |
 | `GOOGLE_CLIENT_SECRET` | Server | Opsional | OAuth secret Gmail |
 | `GOOGLE_REFRESH_TOKEN` | Server | Opsional | Refresh token Gmail |
 | `GMAIL_FROM` | Server | Opsional | Alamat pengirim email |
 | `GEMINI_API_KEY` | Server | Opsional | Tersedia di dependency, belum dipakai source saat ini |
 
-`NEXT_PUBLIC_APP_URL` hanya disebut di `pland.md`, belum dibaca source, sehingga tidak dimasukkan ke `.env.example`.
+`NEXT_PUBLIC_APP_URL` dibaca oleh `lib/auth/site-url.mjs` untuk membangun `redirectTo` pada tiga route auth/approval; di production nilai harus HTTPS dan bukan localhost.
 
 ## Catatan Next.js 16
 

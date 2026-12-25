@@ -51,7 +51,7 @@ Pastikan seluruh variabel lingkungan berikut telah dikonfigurasi di dashboard pe
 | `NEXT_PUBLIC_SUPABASE_URL` | Publik (Client & Server) | URL endpoint proyek Supabase (contoh: `https://xxxx.supabase.co`) | **YA** |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Publik (Client & Server) | Kunci anonim Supabase dengan perlindungan RLS | **YA** |
 | `SUPABASE_SERVICE_ROLE_KEY` | Rahasia (**Server Only**) | Kunci admin untuk migrasi, seeding, dan webhook server | **YA** |
-| `NEXT_PUBLIC_APP_URL` | Publik | Domain resmi aplikasi (contoh: `https://mitra.psa.or.id`) | **YA** |
+| `NEXT_PUBLIC_APP_URL` | Publik | Origin resmi aplikasi untuk tautan autentikasi Supabase (`https://psa-mitra.vercel.app`) | **YA** |
 | `GEMINI_API_KEY` | Rahasia (**Server Only**) | Kunci Google AI Studio untuk fitur rekomendasi / analitik opsional | Opsional |
 | `NODE_ENV` | Sistem | Set ke `production` | Otomatis |
 

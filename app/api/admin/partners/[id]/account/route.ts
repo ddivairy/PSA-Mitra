@@ -1,4 +1,5 @@
 import { requirePsaAdmin } from '@/lib/supabase/server-admin';
+import { buildAuthCallbackRedirect } from '@/lib/auth/site-url.mjs';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 export const runtime = 'nodejs';
@@ -32,7 +33,12 @@ export async function POST(request: Request, { params }: Context) {
   if (organizationError || !organization) return Response.json({ error: 'Organisasi mitra tidak ditemukan.' }, { status: 404 });
   if (organization.status !== 'approved') return Response.json({ error: 'Akun hanya dapat dibuat untuk organisasi yang telah disetujui.' }, { status: 409 });
 
-  const redirectTo = new URL(`/auth/callback?next=${encodeURIComponent('/?auth=recovery')}`, request.url).toString();
+  let redirectTo: string;
+  try {
+    redirectTo = buildAuthCallbackRedirect(request.url);
+  } catch {
+    return Response.json({ error: 'Konfigurasi URL aplikasi untuk tautan autentikasi belum valid.' }, { status: 503 });
+  }
   const userMetadata = { name: organization.pic_name, phone: organization.pic_phone };
   let user: PartnerAuthUser | null;
   let createdAccount = false;

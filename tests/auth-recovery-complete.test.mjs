@@ -36,3 +36,15 @@ test('admin Mitra menyediakan kirim ulang setup password per mitra termasuk data
   assert.match(api, /must_change_password: true/);
   assert.match(api, /account_status: 'created'/);
 });
+
+test('tautan auth tidak lagi dibangun dari request.url mentah', () => {
+  for (const path of [
+    'app/api/admin/partnership-applications/[id]/route.ts',
+    'app/api/admin/partners/[id]/account/route.ts',
+    'app/api/auth/reset-request/route.ts',
+  ]) {
+    const source = read(path);
+    assert.match(source, /buildAuthCallbackRedirect\(request\.url\)/);
+    assert.doesNotMatch(source, /new URL\(`\/auth\/callback\?next=/);
+  }
+});

@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import { NextResponse } from 'next/server';
 import { noStoreHeaders } from '@/lib/http/no-store.mjs';
 import { checkRateLimit, clientIpFromHeaders, rateLimitResponse } from '@/lib/rate-limit.mjs';
+import { buildAuthCallbackRedirect } from '@/lib/auth/site-url.mjs';
 
 export const runtime = 'nodejs';
 
@@ -33,7 +34,12 @@ export async function POST(request: Request) {
   const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !anon) return NextResponse.json({ error: 'Konfigurasi autentikasi server belum lengkap.' }, { status: 503, headers });
 
-  const redirectTo = new URL(`/auth/callback?next=${encodeURIComponent('/?auth=recovery')}`, request.url).toString();
+  let redirectTo: string;
+  try {
+    redirectTo = buildAuthCallbackRedirect(request.url);
+  } catch {
+    return NextResponse.json({ error: 'Konfigurasi URL aplikasi untuk tautan autentikasi belum valid.' }, { status: 503, headers });
+  }
   const supabase = createClient(url, anon, { auth: { persistSession: false, autoRefreshToken: false } });
   const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
   if (error) console.error('[auth/reset-request] reset failed', safeMessage(error.message));
