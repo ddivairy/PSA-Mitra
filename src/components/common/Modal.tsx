@@ -16,6 +16,9 @@ interface ModalProps {
   closeButtonClassName?: string;
 }
 
+const openModalStack: string[] = [];
+let previousBodyOverflow = '';
+
 export const Modal: React.FC<ModalProps> = ({
   isOpen,
   onClose,
@@ -30,21 +33,29 @@ export const Modal: React.FC<ModalProps> = ({
 }) => {
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     if (!isOpen) return;
+    if (openModalStack.length === 0) {
+      previousBodyOverflow = document.body.style.overflow;
+      document.body.style.overflow = 'hidden';
+    }
+    openModalStack.push(titleId);
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape' && openModalStack[openModalStack.length - 1] === titleId) onCloseRef.current();
     };
-    document.body.style.overflow = 'hidden';
     window.addEventListener('keydown', handleKeyDown);
-    const active = document.activeElement;
-    if (!panelRef.current?.contains(active)) panelRef.current?.focus();
+    const firstField = panelRef.current?.querySelector<HTMLElement>('textarea, input:not([type="hidden"]), select');
+    (firstField || panelRef.current)?.focus();
     return () => {
-      document.body.style.overflow = 'unset';
+      const index = openModalStack.indexOf(titleId);
+      if (index >= 0) openModalStack.splice(index, 1);
+      if (openModalStack.length === 0) document.body.style.overflow = previousBodyOverflow;
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [isOpen, onClose]);
+  }, [isOpen, titleId]);
 
   if (!isOpen) return null;
 
