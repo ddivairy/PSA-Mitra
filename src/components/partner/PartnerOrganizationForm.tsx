@@ -172,7 +172,7 @@ export const PartnerOrganizationForm: React.FC<{ onComplete?: () => void }> = ({
     if(!result.success){setErrorMsg(result.message||'Profil gagal disimpan.');return}
     if ((result as any).pendingCriticalChanges && Object.keys((result as any).pendingCriticalChanges).length > 0) {
       setSaveToast(true);
-      setErrorMsg('Perubahan non-kritis disimpan. Perubahan nama organisasi dicatat sebagai permintaan persetujuan admin.');
+      setErrorMsg('Perubahan lain sudah disimpan. Perubahan nama, sektor, alamat, atau data PIC menunggu persetujuan admin.');
       setTimeout(()=>setSaveToast(false), 2500);
       if (onComplete) onComplete();
       return;

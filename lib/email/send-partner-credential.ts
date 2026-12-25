@@ -46,7 +46,10 @@ export function buildPartnerCredentialMessage(input: CredentialEmailInput) {
 
 export async function sendPartnerCredentialEmail(input: CredentialEmailInput): Promise<CredentialEmailResult> {
   const { subject, body } = buildPartnerCredentialMessage(input);
+  return sendPartnerNotice(input.to, subject, body);
+}
 
+export async function sendPartnerNotice(to: string, subject: string, body: string): Promise<CredentialEmailResult> {
   if (!isGmailConfigured()) {
     if (process.env.NODE_ENV !== 'production') console.info('[email] Gmail not configured, partner notice prepared');
     return {
@@ -57,7 +60,7 @@ export async function sendPartnerCredentialEmail(input: CredentialEmailInput): P
   }
 
   try {
-    const providerMessageId = await sendGmailMessage(input.to, subject, body);
+    const providerMessageId = await sendGmailMessage(to, subject, body);
     return { status: 'sent', providerMessageId, errorMessage: null };
   } catch (error) {
     console.error('[email] Partner notice failed', safeDetail(error));

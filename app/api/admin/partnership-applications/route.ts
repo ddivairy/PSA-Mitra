@@ -1,5 +1,6 @@
 import { requirePsaAdmin } from '@/lib/supabase/server-admin';
 import { validateUploadedFile } from '@/lib/file-signature.mjs';
+import { hasFinishedAccountSetup } from '@/lib/partnership/account-setup.mjs';
 export const runtime = 'nodejs';
 
 export async function GET() {
@@ -16,7 +17,12 @@ export async function GET() {
     ...doc,
     url: null as string | null,
   }));
-  return Response.json({ applications: apps.data, documents, approvedPartners: partners.data });
+  // Bila akun gagal diperiksa, tombol kirim ulang tetap tampil; API-nya memeriksa lagi sebelum mengirim.
+  const approvedPartners = await Promise.all((partners.data || []).map(async (partner) => {
+    const { data } = partner.user_id ? await auth.db.auth.admin.getUserById(partner.user_id) : { data: null };
+    return { ...partner, account_ready: hasFinishedAccountSetup(data?.user) };
+  }));
+  return Response.json({ applications: apps.data, documents, approvedPartners });
 }
 
 export async function POST(request: Request) {

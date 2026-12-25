@@ -9,6 +9,7 @@ import { Button } from '../ui/Button';
 import { EmptyState } from '../ui/EmptyState';
 import { ErrorState } from '../ui/ErrorState';
 import { Skeleton } from '../ui/Skeleton';
+import { PartnerChangeRequests } from './PartnerChangeRequests';
 
 type Application = {
   id: string;
@@ -35,7 +36,7 @@ type Application = {
 
 type Document = { id: string; application_id: string | null; organization_id?: string | null; file_name: string; url: string | null; storage_path?: string | null };
 type Volunteer = { id: string; full_name: string; email: string; phone: string; province: string; city: string; motivation: string; status: string; review_notes: string | null; created_at: string };
-type ApprovedPartner = { id: string; user_id?: string | null; name: string; pic_name: string; pic_email: string; pic_phone: string; status: string; created_at: string };
+type ApprovedPartner = { id: string; user_id?: string | null; name: string; pic_name: string; pic_email: string; pic_phone: string; status: string; created_at: string; account_ready?: boolean };
 type Section = 'partnerships' | 'volunteers' | 'accounts';
 type StatusFilter = 'all' | 'submitted' | 'under_review' | 'revision_required' | 'approved' | 'rejected';
 
@@ -192,7 +193,9 @@ export function AdminIntakeReview() {
         const delivery = data.emailDelivery === 'sent' ? 'Pemberitahuan email terkirim.' : data.emailDelivery === 'prepared' ? 'Pemberitahuan email belum dikonfigurasi; tautan akses Supabase tetap diproses.' : data.emailDelivery === 'failed' ? 'Pemberitahuan email gagal dikirim; tautan akses Supabase tetap diproses.' : 'Akun sudah ada.';
         setPasswordNotice(data.accountAlreadyCreated ? delivery : `Supabase mengirim tautan akses one-time ke email PIC. Setelah tautan dibuka, PIC membuat kata sandi sendiri lalu masuk lewat tombol Masuk. ${delivery}`);
       } else {
-        setNotice(status === 'under_review' ? 'Pengajuan ditandai sedang ditinjau.' : status === 'revision_required' ? 'Permintaan revisi telah disimpan.' : 'Pengajuan ditolak.');
+        setNotice(status === 'under_review' ? 'Pengajuan ditandai sedang ditinjau.' : status === 'revision_required' ? (data.emailDelivery === 'sent'
+          ? 'Permintaan revisi disimpan dan dikirim ke email PIC.'
+          : 'Permintaan revisi disimpan, tetapi email belum terkirim. Hubungi PIC secara manual dan minta ia mengisi ulang formulir pengajuan dengan email yang sama.') : 'Pengajuan ditolak.');
       }
       setDecisionModal(null);
       setDecisionNote('');
@@ -266,6 +269,8 @@ export function AdminIntakeReview() {
           {error || passwordNotice || notice}
         </div>
       )}
+
+      <PartnerChangeRequests onDecided={load} />
 
       <div className="flex flex-wrap gap-2" role="tablist" aria-label="Jenis pengelolaan admin">
         {[
@@ -350,7 +355,7 @@ export function AdminIntakeReview() {
                         <p className="text-xs text-slate-500">PIC: {app.pic_name} · {formatDate(app.created_at)}</p>
                       </div>
                       <div className="flex shrink-0 flex-wrap gap-2">
-                        {app.status === 'approved' && (
+                        {app.status === 'approved' && !approvedPartnerFor(app)?.account_ready && (
                           <Button
                             variant="soft"
                             size="sm"
@@ -420,7 +425,9 @@ export function AdminIntakeReview() {
             : <div className="divide-y divide-slate-100">{approvedPartners.map(partner => (
               <article key={partner.id} className="flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-center sm:p-5">
                 <div><h3 className="text-sm font-bold text-slate-900">{partner.name}</h3><p className="mt-1 text-xs text-slate-500">{partner.pic_name} · {partner.pic_email} · {partner.pic_phone}</p></div>
-                <Button variant="soft" size="sm" iconLeft={<KeyRound size={14} />} loading={linkBusyId === `org:${partner.id}`} onClick={() => void sendPartnerSetupLink(partner, `org:${partner.id}`)}>Kirim ulang setup password</Button>
+                {partner.account_ready
+                  ? <Badge tone="success">Akun aktif</Badge>
+                  : <Button variant="soft" size="sm" iconLeft={<KeyRound size={14} />} loading={linkBusyId === `org:${partner.id}`} onClick={() => void sendPartnerSetupLink(partner, `org:${partner.id}`)}>Kirim ulang setup password</Button>}
               </article>
             ))}</div>}
         </section>

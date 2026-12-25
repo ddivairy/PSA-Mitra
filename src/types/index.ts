@@ -80,6 +80,8 @@ export interface PartnerOrganization {
   documents: OrgDocument[];
   status: PartnershipStatus;
   reviewNotes?: string;
+  /** Perubahan data penting yang menunggu keputusan admin; kunci memakai nama kolom database. */
+  pendingChanges?: Record<string, string>;
   history: StatusHistoryItem[];
   createdAt: string;
 }

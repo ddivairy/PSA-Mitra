@@ -1,5 +1,6 @@
 import { requirePartnerSession } from '@/lib/supabase/server-partner';
 import { recordAuditLog } from '@/lib/audit/log';
+import { notifyAdmins } from '@/lib/notifications/create';
 
 export const runtime = 'nodejs';
 const textFields = ['name','sector','description','website','address','province','city','pic_name','pic_role','pic_phone','collaboration_reason','collaboration_objective','target_impact','offered_contribution','collaboration_period'] as const;
@@ -81,9 +82,10 @@ export async function PATCH(request: Request) {
       action: 'Permintaan Perubahan Kritis Diajukan',
       details: `Perubahan memerlukan persetujuan admin: ${Object.keys(pendingCritical).join(', ')}.`,
     }];
-    const note = `Permintaan perubahan kritis menunggu persetujuan admin: ${Object.entries(pendingCritical).map(([k, v]) => `${k}="${v}"`).join('; ')}`;
+    // Permintaan lama yang belum diputuskan tetap ikut, karena formulir hanya memuat data yang sudah berlaku.
+    const pendingChanges = { ...(organization.pending_changes || {}), ...pendingCritical };
     const { data: updated, error } = await auth.db.from('partner_organizations')
-      .update({ review_notes: note, history: nextHistory })
+      .update({ pending_changes: pendingChanges, history: nextHistory })
       .eq('id', auth.orgId).eq('user_id', auth.user.id)
       .select('*').single();
     if (error || !updated) return Response.json({ error: 'Permintaan perubahan kritis gagal dicatat.' }, { status: 500 });
@@ -99,15 +101,11 @@ export async function PATCH(request: Request) {
     });
     if (audit.error) console.error('Partner critical change audit failed:', audit.error.message);
 
-    const { data: admins } = await auth.db.from('users').select('id').in('role', ['admin', 'super_admin']);
-    if (admins?.length) {
-      await auth.db.from('notifications').insert(admins.map(admin => ({
-        id: crypto.randomUUID(), recipient_user_id: admin.id,
-        title: 'Permintaan Perubahan Data Mitra',
-        message: `Mitra "${auth.orgName}" mengajukan perubahan data kritis yang memerlukan persetujuan admin.`,
-        link_type: 'partnership', link_id: auth.orgId, read: false, created_at: now,
-      })));
-    }
+    await notifyAdmins(auth.db, {
+      title: 'Permintaan Perubahan Data Mitra',
+      message: `Mitra "${auth.orgName}" mengajukan perubahan data penting yang memerlukan persetujuan admin.`,
+      linkType: 'partnership',
+    });
   }
 
   if (resubmit) {

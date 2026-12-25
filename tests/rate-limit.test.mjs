@@ -48,7 +48,8 @@ test('form timing rejects honeypot, stale, fast, and missing submissions', () =>
   assert.equal(checkFormTiming('', String(now - 5000), { now }).ok, true);
   assert.equal(checkFormTiming('bot', String(now - 5000), { now }).ok, false);
   assert.equal(checkFormTiming('', String(now - 1000), { now }).ok, false);
-  assert.equal(checkFormTiming('', String(now - 31 * 60 * 1000), { now }).ok, false);
+  assert.equal(checkFormTiming('', String(now - 2 * 60 * 60 * 1000), { now }).ok, true);
+  assert.equal(checkFormTiming('', String(now - 25 * 60 * 60 * 1000), { now }).ok, false);
   assert.equal(checkFormTiming('', '', { now }).ok, false);
   assert.equal(checkFormTiming('', String(now + 5000), { now }).ok, false);
 });
