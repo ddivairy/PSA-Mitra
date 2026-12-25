@@ -1,9 +1,11 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { Eye, Pencil, Search, SlidersHorizontal } from 'lucide-react';
+import { ClipboardCheck, Eye, Pencil, Search, SlidersHorizontal } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { Modal } from '../common/Modal';
+import { ProgramCompletionModal } from './ProgramCompletionModal';
+import { EXECUTION_STATUS_LABELS } from '../../lib/execution-status';
 import { Badge, Button, Card, EmptyState, ErrorState, Skeleton, TextField } from '../ui';
 import type { Program, ProposalStatus, PublicationStatus, ProgramCategory, ProgramFormat } from '../../types';
 
@@ -32,6 +34,8 @@ const publicationTone = (status: PublicationStatus) => status === 'published' ? 
 const proposalLabel = (status: ProposalStatus) => PROPOSAL_OPTIONS.find(o => o.value === status)?.label || status;
 const publicationLabel = (status: PublicationStatus) => PUBLICATION_OPTIONS.find(o => o.value === status)?.label || status;
 
+const canManageCompletion = (program: Program) => program.proposalStatus === 'approved' && ['published', 'closed'].includes(program.publishedStatus);
+
 type ActionKind = 'approve' | 'revision' | 'reject' | 'publish' | 'unpublish' | 'close';
 
 function toForm(p?: Program | null) {
@@ -52,6 +56,7 @@ export const ProgramProposalReviewList: React.FC = () => {
   const [page, setPage] = useState(1);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [editId, setEditId] = useState<string | null>(null);
+  const [completionId, setCompletionId] = useState<string | null>(null);
   const [action, setAction] = useState<{ kind: ActionKind; program: Program } | null>(null);
   const [notes, setNotes] = useState('');
   const [form, setForm] = useState(toForm());
@@ -75,6 +80,7 @@ export const ProgramProposalReviewList: React.FC = () => {
   const pageItems = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
   const selected = programs.find((p) => p.id === selectedId) || null;
   const editing = programs.find((p) => p.id === editId) || null;
+  const completing = programs.find((p) => p.id === completionId) || null;
 
   const patchProgram = async (programId: string, payload: Record<string, unknown>) => {
     setBusy(true);
@@ -183,6 +189,7 @@ export const ProgramProposalReviewList: React.FC = () => {
                       <h3 className="text-sm font-bold text-[var(--public-navy)]">{p.title}</h3>
                       <Badge tone={proposalTone(p.proposalStatus)}>{proposalLabel(p.proposalStatus)}</Badge>
                       <Badge tone={publicationTone(p.publishedStatus)}>{publicationLabel(p.publishedStatus)}</Badge>
+                      {canManageCompletion(p) ? <Badge tone={p.executionStatus === 'pending_completion' ? 'warning' : 'neutral'}>{EXECUTION_STATUS_LABELS[p.executionStatus || 'planned']}</Badge> : null}
                     </div>
                     <p className="text-xs text-[var(--public-muted)]">{p.partnerName} · {p.category} · {p.city || p.province || 'Lokasi belum dicantumkan'}</p>
                     <p className="text-xs text-[var(--public-muted)]">Batas pendaftaran {p.deadline} · Kuota {p.targetQuota} · Terdaftar {p.enrolledCount}</p>
@@ -190,6 +197,7 @@ export const ProgramProposalReviewList: React.FC = () => {
                   <div className="flex flex-wrap gap-2">
                     <Button variant="secondary" size="sm" iconLeft={<Eye size={14} />} onClick={() => setSelectedId(p.id)}>Detail</Button>
                     <Button variant="secondary" size="sm" iconLeft={<Pencil size={14} />} onClick={() => openEdit(p)}>Edit</Button>
+                    {canManageCompletion(p) ? <Button variant="secondary" size="sm" iconLeft={<ClipboardCheck size={14} />} onClick={() => setCompletionId(p.id)}>Laporan &amp; penyelesaian</Button> : null}
                     {['submitted', 'under_review', 'revision_required'].includes(p.proposalStatus) ? <>
                       <Button size="sm" onClick={() => { setNotes(''); setAction({ kind: 'approve', program: p }); }}>Setujui</Button>
                       <Button variant="secondary" size="sm" onClick={() => { setNotes(''); setAction({ kind: 'revision', program: p }); }}>Minta revisi</Button>
@@ -214,6 +222,8 @@ export const ProgramProposalReviewList: React.FC = () => {
           </div>
         )}
       </Card>
+
+      <ProgramCompletionModal program={completing} onClose={() => setCompletionId(null)} onChanged={refreshAdminWorkspace} />
 
       <Modal isOpen={!!selected} onClose={() => setSelectedId(null)} title={selected?.title || 'Detail program'}>
         {selected ? <div className="space-y-4 text-sm">

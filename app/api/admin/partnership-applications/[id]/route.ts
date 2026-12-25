@@ -1,8 +1,9 @@
 import { requirePsaAdmin } from '@/lib/supabase/server-admin';
 import { recordAuditLog } from '@/lib/audit/log';
-import { sendPartnerCredentialEmail } from '@/lib/email/send-partner-credential';
+import { sendPartnerCredentialEmail, sendPartnerNotice } from '@/lib/email/send-partner-credential';
+import { buildRevisionRequestMessage } from '@/lib/partnership/resubmission.mjs';
 import { validatePartnershipDecision } from '@/lib/partnership/decision.mjs';
-import { buildAuthCallbackRedirect } from '@/lib/auth/site-url.mjs';
+import { buildAuthCallbackRedirect, resolveAuthRedirectOrigin } from '@/lib/auth/site-url.mjs';
 import { authDeliveryFailure } from '@/lib/auth/delivery-error.mjs';
 
 export const runtime = 'nodejs';
@@ -35,6 +36,8 @@ async function logCredentialFollowUp(db: any, params: {
   providerMessageId: string | null;
   errorMessage: string | null;
   createdBy: string;
+  category?: 'approval' | 'revision';
+  subject?: string;
 }) {
   await db.from('follow_up_logs').insert({
     recipient_type: 'partner_application',
@@ -43,8 +46,8 @@ async function logCredentialFollowUp(db: any, params: {
     recipient_email: params.email,
     recipient_phone: params.phone,
     channel: 'email',
-    category: 'approval',
-    subject: 'Akun Mitra PSA Anda telah disetujui',
+    category: params.category || 'approval',
+    subject: params.subject || 'Akun Mitra PSA Anda telah disetujui',
     body: params.body,
     status: params.status,
     provider_message_id: params.providerMessageId,
@@ -87,7 +90,26 @@ export async function PATCH(request: Request, { params }: Context) {
       entityId: id,
       details: `Status pengajuan mitra diubah menjadi ${status}. Catatan: ${notes || '-'}`,
     });
-    return Response.json({ application: updated.data });
+    if (status !== 'revision_required') return Response.json({ application: updated.data });
+
+    let formUrl = '';
+    try {
+      formUrl = `${resolveAuthRedirectOrigin(request.url)}/pengajuan-mitra`;
+    } catch {
+      return Response.json({ application: updated.data, emailDelivery: 'failed' });
+    }
+    const message = buildRevisionRequestMessage({
+      picName: application.pic_name, organizationName: application.organization_name, notes, formUrl,
+    });
+    const mail = await sendPartnerNotice(application.pic_email, message.subject, message.body);
+    await logCredentialFollowUp(auth.db, {
+      applicationId: id, organizationName: application.organization_name, picName: application.pic_name,
+      email: application.pic_email, phone: application.pic_phone, body: message.body,
+      category: 'revision', subject: message.subject,
+      status: mail.status, providerMessageId: mail.providerMessageId, errorMessage: mail.errorMessage,
+      createdBy: auth.user.id,
+    });
+    return Response.json({ application: updated.data, emailDelivery: mail.status });
   }
 
   if (application.account_status === 'created' && application.auth_user_id && application.partner_id) {

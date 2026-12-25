@@ -18,6 +18,7 @@ import { useApp } from '../../context/AppContext';
 import { StatusBadge } from '../common/StatusBadge';
 import { Modal } from '../common/Modal';
 import { VolunteerApplication, ApplicationStatus } from '../../types';
+import { formatDateTime } from '../../lib/format-date-time';
 
 export const PartnerParticipantsList: React.FC = () => {
   const { applications, programs, partners, currentUser, recommendVolunteerApplication } = useApp();
@@ -220,7 +221,7 @@ export const PartnerParticipantsList: React.FC = () => {
                   </div>
                   <div className="min-w-0">
                     <dt className="text-slate-500">Tanggal Lamar</dt>
-                    <dd className="mt-0.5 break-words font-mono text-[11px] text-slate-600">{app.submittedAt}</dd>
+                    <dd className="mt-0.5 break-words font-mono text-[11px] text-slate-600">{formatDateTime(app.submittedAt)}</dd>
                   </div>
                   <div className="col-span-2">
                     <dt className="text-slate-500">Status</dt>
@@ -231,7 +232,7 @@ export const PartnerParticipantsList: React.FC = () => {
                   type="button"
                   onClick={() => {
                     setReviewingApp(app);
-                    setDecisionNotes(app.reviewNotes || '');
+                    setDecisionNotes(app.partnerReviewNotes || '');
                   }}
                   className="w-full rounded-md bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-600 transition-colors hover:bg-blue-100 hover:text-blue-800"
                 >
@@ -274,7 +275,7 @@ export const PartnerParticipantsList: React.FC = () => {
                       {app.volunteerCity}
                     </td>
                     <td className="px-5 py-3.5 text-slate-500 font-mono text-[11px]">
-                      {app.submittedAt}
+                      {formatDateTime(app.submittedAt)}
                     </td>
                     <td className="px-5 py-3.5">
                       <StatusBadge status={app.status} size="sm" />
@@ -283,7 +284,7 @@ export const PartnerParticipantsList: React.FC = () => {
                       <button
                         onClick={() => {
                           setReviewingApp(app);
-                          setDecisionNotes(app.reviewNotes || '');
+                          setDecisionNotes(app.partnerReviewNotes || '');
                         }}
                         className="px-3 py-1.5 text-xs font-semibold text-blue-600 hover:text-blue-800 bg-blue-50 hover:bg-blue-100 rounded-md transition-colors"
                       >

@@ -1,5 +1,6 @@
 import { requirePsaAdmin } from '@/lib/supabase/server-admin';
 import { recordAuditLog } from '@/lib/audit/log';
+import { moveBanner } from '@/lib/banner/order.mjs';
 
 export const runtime = 'nodejs';
 
@@ -14,19 +15,14 @@ export async function POST(request: Request) {
 
   const { data, error } = await auth.db.from('banners').select('id,sort_order,created_at').order('sort_order', { ascending: true }).order('created_at', { ascending: false }).limit(200);
   if (error || !data) return Response.json({ error: 'Gagal memuat urutan banner.' }, { status: 500 });
-  const index = data.findIndex((b: any) => b.id === id);
-  if (index < 0) return Response.json({ error: 'Banner tidak ditemukan.' }, { status: 404 });
-  const swapIndex = direction === 'up' ? index - 1 : index + 1;
-  if (swapIndex < 0 || swapIndex >= data.length) return Response.json({ ok: true });
+  const changes = moveBanner(data, id, direction);
+  if (!changes) return Response.json({ error: 'Banner tidak ditemukan.' }, { status: 404 });
+  if (!changes.length) return Response.json({ ok: true });
 
-  const current = data[index];
-  const target = data[swapIndex];
   const now = new Date().toISOString();
-  const [a, b] = await Promise.all([
-    auth.db.from('banners').update({ sort_order: target.sort_order, updated_at: now }).eq('id', current.id),
-    auth.db.from('banners').update({ sort_order: current.sort_order, updated_at: now }).eq('id', target.id),
-  ]);
-  if (a.error || b.error) return Response.json({ error: 'Gagal mengubah urutan banner.' }, { status: 500 });
+  const results = await Promise.all(changes.map((row) =>
+    auth.db.from('banners').update({ sort_order: row.sort_order, updated_at: now }).eq('id', row.id)));
+  if (results.some((result) => result.error)) return Response.json({ error: 'Gagal mengubah urutan banner.' }, { status: 500 });
 
   const audit = await recordAuditLog(auth.db, {
     actorId: auth.user.id, actorName: auth.user.user_metadata?.name || auth.user.email || 'Admin PSA', actorRole: 'admin',

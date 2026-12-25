@@ -1,5 +1,6 @@
 import { requirePartnerSession } from '@/lib/supabase/server-partner';
 import { recordAuditLog } from '@/lib/audit/log';
+import { notifyAdmins } from '@/lib/notifications/create';
 import {
   canPartnerEditProposal,
   getPartnerProposalStatusAfterSave,
@@ -9,22 +10,28 @@ import {
 
 export const runtime = 'nodejs';
 
-function sanitizeProgram(program: Record<string, any>) {
-  return program;
-}
+// Catatan internal admin dan riwayat status sengaja tidak dikirim ke mitra.
+const APPLICATION_COLUMNS = 'id,program_id,program_title,partner_name,volunteer_id,volunteer_name,volunteer_email,volunteer_phone,volunteer_gender,volunteer_city,volunteer_province,motivation,answers,status,submitted_at,partner_recommendation,partner_review_notes';
 
 export async function GET() {
   const auth = await requirePartnerSession();
   if ('error' in auth) return Response.json({ error: auth.error }, { status: auth.status });
 
-  if (!auth.orgId) return Response.json({ programs: [] });
-  const { data, error } = await auth.db
-    .from('programs')
-    .select('*')
-    .eq('partner_id', auth.orgId)
-    .order('created_at', { ascending: false });
-  if (error) return Response.json({ error: 'Gagal memuat program organisasi.' }, { status: 500 });
-  return Response.json({ programs: (data || []).map(sanitizeProgram) });
+  if (!auth.orgId) return Response.json({ programs: [], applications: [] });
+  const [programs, applications] = await Promise.all([
+    auth.db.from('programs').select('*').eq('partner_id', auth.orgId).order('created_at', { ascending: false }),
+    auth.db.from('volunteer_applications').select(`${APPLICATION_COLUMNS},programs!inner(partner_id)`)
+      .eq('programs.partner_id', auth.orgId).order('submitted_at', { ascending: false }),
+  ]);
+  if (programs.error) return Response.json({ error: 'Gagal memuat program organisasi.' }, { status: 500 });
+  if (applications.error) {
+    console.error('Partner applications load failed:', applications.error.code || 'unknown');
+    return Response.json({ error: 'Gagal memuat pendaftar program organisasi.' }, { status: 500 });
+  }
+  return Response.json({
+    programs: programs.data || [],
+    applications: (applications.data || []).map(({ programs: _program, ...application }: Record<string, any>) => application),
+  });
 }
 
 export async function POST(request: Request) {
@@ -89,20 +96,11 @@ export async function POST(request: Request) {
   if (auditResult.error) console.error('Failed to write proposal audit log:', auditResult.error.message);
 
   if (proposalStatus === 'submitted') {
-    const { data: admins } = await auth.db.from('users').select('id').in('role', ['admin', 'super_admin']);
-    if (admins?.length) {
-      const notifications = admins.map((admin) => ({
-        id: crypto.randomUUID(),
-        recipient_user_id: admin.id,
-        title: 'Proposal Program Baru',
-        message: `Mitra "${auth.orgName}" mengajukan proposal program: "${validation.data.title}".`,
-        link_type: 'proposal',
-        link_id: id,
-        read: false,
-        created_at: new Date().toISOString(),
-      }));
-      await auth.db.from('notifications').insert(notifications);
-    }
+    await notifyAdmins(auth.db, {
+      title: 'Proposal Program Baru',
+      message: `Mitra "${auth.orgName}" mengajukan proposal program: "${validation.data.title}".`,
+      linkType: 'proposal',
+    });
   }
 
   return Response.json({ success: true, program }, { status: 201 });
@@ -186,20 +184,11 @@ export async function PATCH(request: Request) {
   if (auditResult.error) console.error('Failed to write proposal edit audit log:', auditResult.error.message);
 
   if (nextStatus === 'submitted') {
-    const { data: admins } = await auth.db.from('users').select('id').in('role', ['admin', 'super_admin']);
-    if (admins?.length) {
-      const notifications = admins.map((admin) => ({
-        id: crypto.randomUUID(),
-        recipient_user_id: admin.id,
-        title: existing.proposal_status === 'revision_required' ? 'Proposal Program Dikirim Ulang' : 'Proposal Program Diajukan',
-        message: `Mitra "${auth.orgName}" mengirim proposal: "${validation.data.title}".`,
-        link_type: 'proposal',
-        link_id: id,
-        read: false,
-        created_at: new Date().toISOString(),
-      }));
-      await auth.db.from('notifications').insert(notifications);
-    }
+    await notifyAdmins(auth.db, {
+      title: existing.proposal_status === 'revision_required' ? 'Proposal Program Dikirim Ulang' : 'Proposal Program Diajukan',
+      message: `Mitra "${auth.orgName}" mengirim proposal: "${validation.data.title}".`,
+      linkType: 'proposal',
+    });
   }
 
   return Response.json({ success: true, program });

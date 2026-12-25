@@ -32,3 +32,12 @@ test('validateAdminProgramPatch menerima edit detail dan publish setelah approve
   assert.equal(result.ok, true);
   assert.equal(result.detailData.title, 'Program B');
 });
+
+test('admin bisa mengedit proposal sepanjang batas mitra dan yang batas pendaftarannya sudah lewat', () => {
+  const long = { ...baseProgram, summary: 'x'.repeat(1500), description: 'x'.repeat(12000), schedule: 'x'.repeat(2000), requirements: Array(50).fill('syarat') };
+  const edited = validateAdminProgramPatch({ title: 'Koreksi' }, { ...long, proposal_status: 'approved', published_status: 'published' }, { today: '2026-12-05' });
+  assert.equal(edited.ok, true);
+  assert.equal(edited.detailData.requirements.length, 50);
+  assert.equal(validateAdminProgramPatch({ deadline: '2026-12-02' }, long, { today: '2026-12-05' }).ok, false);
+  assert.equal(validateAdminProgramPatch({ publicationStatus: 'published' }, { ...long, proposal_status: 'approved' }, { today: '2026-12-05' }).ok, false);
+});

@@ -3,10 +3,62 @@ import { validateUploadedFile } from '@/lib/file-signature.mjs';
 import { checkStorageQuota, releaseStorageQuota } from '@/lib/storage-quota.mjs';
 import { checkFormTiming, checkRateLimit, clientIpFromHeaders, rateLimitResponse } from '@/lib/rate-limit.mjs';
 import { hasLegalConsent, LEGAL_VERSION } from '@/lib/legal/consent.mjs';
+import { canResubmitApplication, changedApplicationFields } from '@/lib/partnership/resubmission.mjs';
+import { recordAuditLog } from '@/lib/audit/log';
 
 export const runtime = 'nodejs';
 const types = ['corporate', 'foundation', 'community', 'university', 'school'];
 const documentLimit = 10 * 1024 * 1024;
+
+type ServiceDb = NonNullable<ReturnType<typeof createServiceSupabase>>;
+
+// Pengajuan yang diminta revisi diperbarui di tempat, bukan dibuat ulang, supaya riwayatnya tetap satu.
+async function resubmitApplication(db: ServiceDb, existing: Record<string, any>, fields: Record<string, string>, file: File | null, bytes: Uint8Array | null) {
+  const quotaKey = `partnership:${fields.pic_email}`;
+  let path: string | null = null;
+  const undoDocument = async () => {
+    if (!path || !bytes) return;
+    releaseStorageQuota(quotaKey, bytes.length);
+    await db.from('partnership_application_documents').delete().eq('storage_path', path);
+    await db.storage.from('partner-documents').remove([path]);
+  };
+
+  if (file && bytes) {
+    path = `${existing.id}/${crypto.randomUUID()}-${file.name.replace(/[^\w.-]/g, '_')}`;
+    const uploaded = await db.storage.from('partner-documents').upload(path, bytes, { contentType: file.type, upsert: false });
+    if (uploaded.error) {
+      await undoDocument();
+      return Response.json({ error: 'Dokumen gagal disimpan.' }, { status: 500 });
+    }
+    const saved = await db.from('partnership_application_documents').insert({ application_id: existing.id, file_name: file.name, storage_path: path, content_type: file.type, size_bytes: file.size });
+    if (saved.error) {
+      await undoDocument();
+      return Response.json({ error: 'Catatan dokumen gagal disimpan.' }, { status: 500 });
+    }
+  }
+
+  const now = new Date().toISOString();
+  const { data: updated, error } = await db.from('partnership_applications').update({
+    ...fields, status: 'submitted', review_notes: null, reviewed_by: null, reviewed_at: null,
+    privacy_consent_at: now, legal_version: LEGAL_VERSION, updated_at: now,
+  }).eq('id', existing.id).eq('status', 'revision_required').select('id').maybeSingle();
+  if (error || !updated) {
+    await undoDocument();
+    if (error) console.error('[public/partnership-applications] resubmit failed', error.code || 'unknown');
+    return error
+      ? Response.json({ error: 'Perbaikan pengajuan belum dapat disimpan.' }, { status: 500 })
+      : Response.json({ error: 'Pengajuan aktif atau akun mitra dengan email ini sudah tersedia.' }, { status: 409 });
+  }
+
+  const changed = changedApplicationFields(existing, fields);
+  const audit = await recordAuditLog(db, {
+    actorName: fields.pic_name, actorRole: 'public', action: 'PARTNERSHIP_APPLICATION_RESUBMITTED',
+    entityType: 'partnership', entityId: existing.id,
+    details: `Pemohon mengirim perbaikan pengajuan. Kolom berubah: ${changed.join(', ') || 'tidak ada'}.${path ? ' Dokumen baru dilampirkan.' : ''}`,
+  });
+  if (audit.error) console.error('[public/partnership-applications] resubmit audit failed', audit.error.code || 'unknown');
+  return Response.json({ ok: true, resubmitted: true });
+}
 
 export async function POST(request: Request) {
   const db = createServiceSupabase();
@@ -62,7 +114,10 @@ export async function POST(request: Request) {
     if (!quota.allowed) return Response.json({ error: 'Batas unggahan dokumen untuk pengajuan ini sudah tercapai.' }, { status: 413 });
   }
 
-  const { data: duplicate } = await db.from('partnership_applications').select('id').ilike('pic_email', fields.pic_email).in('status', ['submitted', 'under_review', 'revision_required', 'approved']).limit(1).maybeSingle();
+  const { data: duplicate } = await db.from('partnership_applications').select('*').ilike('pic_email', fields.pic_email.replace(/[\\%_]/g, '\\$&')).in('status', ['submitted', 'under_review', 'revision_required', 'approved']).limit(1).maybeSingle();
+  if (duplicate && duplicate.pic_email.toLowerCase() === fields.pic_email && canResubmitApplication(duplicate)) {
+    return resubmitApplication(db, duplicate, fields, file instanceof File ? file : null, bytes);
+  }
   if (duplicate) {
     if (bytes) releaseStorageQuota(`partnership:${fields.pic_email}`, bytes.length);
     return Response.json({ error: 'Pengajuan aktif atau akun mitra dengan email ini sudah tersedia.' }, { status: 409 });

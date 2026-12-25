@@ -1,4 +1,5 @@
 import { requirePartnerSession } from '@/lib/supabase/server-partner';
+import { notifyAdmins } from '@/lib/notifications/create';
 import { validateUploadedFile } from '@/lib/file-signature.mjs';
 
 export const runtime = 'nodejs';
@@ -47,5 +48,10 @@ export async function POST(request: Request, { params }: Context) {
     return Response.json({ error: message.includes('report_stage_closed') ? 'Tahap program berubah sebelum laporan berhasil disimpan.' : message.includes('partner_not_authorized') ? 'Akses ke program ini ditolak.' : 'Catatan laporan gagal disimpan.' }, { status: message.includes('partner_not_authorized') ? 403 : message.includes('report_stage_closed') ? 409 : 500 });
   }
   const report = Array.isArray(saved.data) ? saved.data[0] : saved.data;
+  await notifyAdmins(auth.db, {
+    title: 'Laporan Program Baru',
+    message: `Mitra "${auth.orgName}" mengirim laporan yang menunggu review.`,
+    linkType: 'proposal',
+  });
   return Response.json({ report: { id:report.id, program_id:report.program_id, partner_id:report.partner_id, file_name:report.file_name, content_type:report.content_type, size_bytes:report.size_bytes, notes:report.notes, status:report.status, review_notes:report.review_notes, reviewed_by:report.reviewed_by, reviewed_at:report.reviewed_at, created_at:report.created_at } }, { status: 201 });
 }

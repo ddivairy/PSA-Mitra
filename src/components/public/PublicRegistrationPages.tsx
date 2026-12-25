@@ -8,6 +8,7 @@ import { Stepper } from '@/src/components/ui/Stepper';
 import { Button } from '@/src/components/ui/Button';
 import { LEGAL_CONTACT_EMAIL, LEGAL_VERSION } from '@/lib/legal/consent.mjs';
 import { PUBLIC_ROUTES } from '../../lib/public-navigation';
+import { useFormOpenedAt } from '../../lib/form-opened-at';
 
 function RegistrationFrame({ title, description, eyebrow, children }: { title: string; description: string; eyebrow: string; children: React.ReactNode }) {
   return (
@@ -57,6 +58,7 @@ export function VolunteerRegistrationPage() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [submittedEmail, setSubmittedEmail] = useState('');
+  const formOpenedAt = useFormOpenedAt();
 
   const update = (field: keyof typeof form, value: string) => setForm(current => ({ ...current, [field]: value }));
   const submit = async (event: React.FormEvent) => {
@@ -67,7 +69,7 @@ export function VolunteerRegistrationPage() {
     try {
       const response = await fetch('/api/public/volunteer-registrations', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ fullName: form.fullName.trim(), email: form.email.trim(), phone: form.phone.trim(), province: form.province.trim(), city: form.city.trim(), motivation: form.motivation.trim(), company_fax: '', submitted_at: String(Date.now()) }),
+        body: JSON.stringify({ fullName: form.fullName.trim(), email: form.email.trim(), phone: form.phone.trim(), province: form.province.trim(), city: form.city.trim(), motivation: form.motivation.trim(), company_fax: '', submitted_at: formOpenedAt() }),
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || 'Pendaftaran relawan gagal disimpan.');
@@ -82,7 +84,6 @@ export function VolunteerRegistrationPage() {
         <form onSubmit={submit} className="space-y-5">
           <div aria-hidden="true" hidden>
             <label>Fax<input tabIndex={-1} autoComplete="off" name="company_fax" value="" readOnly /></label>
-            <label>Timestamp<input tabIndex={-1} autoComplete="off" name="submitted_at" value={String(Date.now())} readOnly /></label>
           </div>
           {error && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">{error}</p>}
           <Field label="Nama lengkap"><input className="public-input" required value={form.fullName} onChange={e => update('fullName', e.target.value)} autoComplete="name" /></Field>
@@ -162,6 +163,7 @@ export function PartnerRegistrationPage() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [submittedEmail, setSubmittedEmail] = useState('');
+  const formOpenedAt = useFormOpenedAt();
   const [step, setStep] = useState(0);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [docError, setDocError] = useState('');
@@ -292,7 +294,7 @@ export function PartnerRegistrationPage() {
       };
       Object.entries(payload).forEach(([key, value]) => data.set(key, value));
       data.set('company_fax', '');
-      data.set('submitted_at', String(Date.now()));
+      data.set('submitted_at', formOpenedAt());
       data.set('legalConsentAccepted', 'true');
       if (document) data.set('document', document);
       const response = await fetch('/api/public/partnership-applications', { method: 'POST', body: data });
@@ -364,7 +366,6 @@ export function PartnerRegistrationPage() {
                 <form onSubmit={submit} noValidate>
                   <div aria-hidden="true" hidden>
                     <label>Fax<input tabIndex={-1} autoComplete="off" name="company_fax" value="" readOnly /></label>
-                    <label>Timestamp<input tabIndex={-1} autoComplete="off" name="submitted_at" value={String(Date.now())} readOnly /></label>
                   </div>
                   {step === 0 && (
                     <div className="space-y-5">

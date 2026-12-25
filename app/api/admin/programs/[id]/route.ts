@@ -1,8 +1,12 @@
 import { requirePsaAdmin } from '@/lib/supabase/server-admin';
 import { recordAuditLog } from '@/lib/audit/log';
+import { notifyPartner } from '@/lib/notifications/create';
 import { validateAdminProgramPatch } from '@/lib/program/admin-validation.mjs';
 
 export const runtime = 'nodejs';
+const DECISION_LABELS: Record<string, string> = {
+  under_review: 'sedang ditinjau', revision_required: 'perlu revisi', approved: 'disetujui', rejected: 'ditolak',
+};
 type Context = { params: Promise<{ id: string }> };
 
 export async function PATCH(request: Request, { params }: Context) {
@@ -34,9 +38,15 @@ export async function PATCH(request: Request, { params }: Context) {
     });
     if (error) {
       console.error('Admin program finalization failed:', error.message);
-      if (error.message.includes('reports_not_complete')) return Response.json({ error: 'Setidaknya satu laporan harus disetujui dan tidak boleh ada laporan menunggu review atau revisi.' }, { status: 409 });
+      if (error.message.includes('reports_not_complete')) return Response.json({ error: 'Setujui dulu laporan terbaru. Program belum bisa selesai selama ada laporan yang menunggu review atau revisi.' }, { status: 409 });
+      if (error.message.includes('program_is_final')) return Response.json({ error: 'Program ini sudah selesai atau dibatalkan.' }, { status: 409 });
       return Response.json({ error: 'Penyelesaian status pelaksanaan gagal divalidasi.' }, { status: 409 });
     }
+    await notifyPartner(auth.db, existing.partner_id, {
+      title: executionStatus === 'completed' ? `Program Selesai: ${existing.title}` : `Program Dibatalkan: ${existing.title}`,
+      message: `Admin PSA menetapkan program ini ${executionStatus === 'completed' ? 'selesai' : 'dibatalkan'}.${notes ? ` Catatan: ${notes}` : ''}`,
+      linkType: 'proposal',
+    });
     return Response.json({ program: data });
   }
 
@@ -83,15 +93,11 @@ export async function PATCH(request: Request, { params }: Context) {
   auditResults.forEach((r) => { if (r?.error) console.error('Failed to save admin program audit log:', r.error.message); });
 
   if (proposalStatus) {
-    const { data: organization } = await auth.db.from('partner_organizations').select('user_id').eq('id', existing.partner_id).maybeSingle();
-    if (organization?.user_id) {
-      await auth.db.from('notifications').insert({
-        id: crypto.randomUUID(), recipient_user_id: organization.user_id,
-        title: `Review Proposal: ${existing.title}`,
-        message: `Keputusan PSA: ${proposalStatus}.${notes ? ` Catatan: ${notes}` : ''}`,
-        link_type: 'proposal', read: false,
-      });
-    }
+    await notifyPartner(auth.db, existing.partner_id, {
+      title: `Review Proposal: ${existing.title}`,
+      message: `Keputusan PSA: ${DECISION_LABELS[proposalStatus] || proposalStatus}.${notes ? ` Catatan: ${notes}` : ''}`,
+      linkType: 'proposal',
+    });
   }
 
   return Response.json({ program });

@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { dashboardTabForRole } from '../../lib/public-navigation';
+import { formatDateTime } from '../../lib/format-date-time';
 import {
   dashboardClassFor,
   isAdminRole,
@@ -354,7 +355,7 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({
                           <article key={notification.id} className="p-3 transition-colors hover:bg-slate-50">
                             <p className="text-xs font-bold text-[#0F172A]">{notification.title}</p>
                             <p className="mt-0.5 line-clamp-2 text-xs text-[#64748B]">{notification.message}</p>
-                            <span className="mt-1 block text-[10px] text-[#5C80B6]">{notification.timestamp}</span>
+                            <span className="mt-1 block text-[10px] text-[#5C80B6]">{formatDateTime(notification.timestamp)}</span>
                           </article>
                         ))
                       )}

@@ -120,6 +120,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   }, []);
 
+  const refreshPartnerNotifications = useCallback(async () => {
+    try {
+      const response = await fetch('/api/partner/notifications', { cache: 'no-store' });
+      if (!response.ok) return;
+      const data = await response.json();
+      setNotifications(data.notifications || []);
+    } catch { /* Notifikasi bersifat pelengkap; halaman utama tetap dimuat. */ }
+  }, []);
+
   const refreshPartnerWorkspace = useCallback(async () => {
     setPartnerWorkspaceLoading(true);
     setPartnerWorkspaceError('');
@@ -202,8 +211,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, []);
 
   useEffect(() => {
-    if (role === 'partner') void refreshPartnerWorkspace();
-  }, [role, refreshPartnerWorkspace]);
+    if (role !== 'partner') return;
+    void refreshPartnerWorkspace();
+    void refreshPartnerNotifications();
+  }, [role, refreshPartnerWorkspace, refreshPartnerNotifications]);
 
   useEffect(() => {
     if (role === 'public') void refreshPublicDirectory();
@@ -382,7 +393,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (!response.ok) return {success:false,message:result.error||'Profil organisasi gagal disimpan.'};
     const nextOrg = result.organization;
     if (nextOrg) {
-      setPartners(prev=>prev.map(org=>org.id===orgId?{...org,...nextOrg,...(resubmit?{status:'submitted' as const,reviewNotes:undefined}:{})}:org));
+      setPartners(prev=>prev.map(org=>org.id===orgId?{...org,...nextOrg,pendingChanges:nextOrg.pending_changes||undefined,...(resubmit?{status:'submitted' as const,reviewNotes:undefined}:{})}:org));
     } else {
       setPartners(prev=>prev.map(org=>org.id===orgId?{...org,...data,...(resubmit?{status:'submitted' as const,reviewNotes:undefined}:{})}:org));
     }
@@ -581,12 +592,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (!currentUser) return;
     const unread = notifications.filter(notification => notification.recipientUserId === currentUser.id && !notification.read);
     if (!unread.length) return;
-    const response = await fetch('/api/admin/notifications', {
+    const isPartner = role === 'partner';
+    const response = await fetch(isPartner ? '/api/partner/notifications' : '/api/admin/notifications', {
       method: 'PATCH', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ ids: unread.map(notification => notification.id) }),
     });
     if (!response.ok) return;
-    await refreshAdminWorkspace();
+    await (isPartner ? refreshPartnerNotifications() : refreshAdminWorkspace());
   };
 
   const unreadNotifsCount = currentUser

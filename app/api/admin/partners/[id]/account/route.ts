@@ -1,6 +1,7 @@
 import { requirePsaAdmin } from '@/lib/supabase/server-admin';
 import { buildAuthCallbackRedirect } from '@/lib/auth/site-url.mjs';
 import { authDeliveryFailure } from '@/lib/auth/delivery-error.mjs';
+import { hasFinishedAccountSetup } from '@/lib/partnership/account-setup.mjs';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 export const runtime = 'nodejs';
@@ -63,6 +64,10 @@ export async function POST(request: Request, { params }: Context) {
     if (existingProfile?.role !== 'partner' || existingProfile.org_id !== organization.id || existingProfile.id !== user.id) {
       return Response.json({ error: 'Email PIC sudah dipakai akun yang tidak tertaut ke organisasi ini.' }, { status: 409 });
     }
+  }
+
+  if (user && user.id === organization.user_id && hasFinishedAccountSetup(user)) {
+    return Response.json({ error: 'Mitra ini sudah membuat kata sandi. Bila lupa, minta mitra memakai "Lupa sandi?" di halaman masuk.' }, { status: 409 });
   }
 
   if (!user) {

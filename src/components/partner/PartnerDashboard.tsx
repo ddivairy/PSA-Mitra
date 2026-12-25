@@ -21,6 +21,7 @@ import { AssignmentsTrackerWidget, AssignmentProgressItem } from '../dashboard/A
 import { TodayTasksWidget, TodayTaskItem } from '../dashboard/TodayTasksWidget';
 import { HighlightActionCard } from '../dashboard/HighlightActionCard';
 import { WorkspaceIntroHeader } from '../dashboard/WorkspaceIntroHeader';
+import { PARTNER_CHANGE_LABELS } from '../../lib/partner-changes';
 
 interface PartnerDashboardProps {
   onNavigate: (tab: string) => void;
@@ -112,6 +113,7 @@ export const PartnerDashboard: React.FC<PartnerDashboardProps> = ({ onNavigate }
                     : 'Tim admin PSA sedang meninjau kelengkapan dokumen dan profil organisasi Anda.'}
                 </p>
                 {currentOrg.reviewNotes && <p className="text-xs text-slate-700 whitespace-pre-wrap"><span className="font-semibold">Catatan admin:</span> {currentOrg.reviewNotes}</p>}
+                {currentOrg.pendingChanges && <p className="text-xs text-slate-700"><span className="font-semibold">Menunggu persetujuan admin:</span> {Object.keys(currentOrg.pendingChanges).map(key => PARTNER_CHANGE_LABELS[key] || key).join(', ')}</p>}
               </div>
             </div>
             <div className="shrink-0"><StatusBadge status={currentOrg.status} size="sm" /></div>
@@ -135,6 +137,7 @@ export const PartnerDashboard: React.FC<PartnerDashboardProps> = ({ onNavigate }
 
           {/* Today's Tasks */}
           <TodayTasksWidget
+            key={partnerTasks.map(task => task.id).join()}
             title="Agenda Koordinasi & Tugas Hari Ini"
             initialTasks={partnerTasks}
             timeframeBadge="Tinjauan pendaftar"
@@ -211,6 +214,7 @@ export const PartnerDashboard: React.FC<PartnerDashboardProps> = ({ onNavigate }
         <div className="stack">
           {/* Notifications Panel */}
           <NotificationsPanelWidget
+            key={partnerNotices.map(notice => notice.title).join()}
             initialNotices={partnerNotices}
             onNoticeClick={() => onNavigate('part-participants')}
           />
