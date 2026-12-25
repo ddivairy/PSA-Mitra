@@ -22,6 +22,16 @@ function authErrorCode(error: unknown) {
   return normalized || null;
 }
 
+function authDeliveryFailure(code: string | null, fallback: string) {
+  if (code === 'over_email_send_rate_limit' || code === 'over_request_rate_limit') {
+    return Response.json(
+      { error: 'Batas pengiriman email Supabase tercapai untuk alamat ini. Tunggu beberapa menit sebelum kirim ulang.', code },
+      { status: 429, headers: { 'Retry-After': '60' } },
+    );
+  }
+  return Response.json({ error: `${fallback}${code ? ` Kode: ${code}.` : ''}`, code }, { status: 502 });
+}
+
 async function findAuthUserByEmail(db: SupabaseClient, email: string): Promise<PartnerAuthUser | null> {
   for (let page = 1; ; page += 1) {
     const { data, error } = await db.auth.admin.listUsers({ page, perPage: 1000 });
@@ -69,7 +79,7 @@ export async function POST(request: Request, { params }: Context) {
     if (invited.error || !invited.data.user) {
       const code = authErrorCode(invited.error);
       console.error('[admin/partner-account] invite failed', safeCode(invited.error), 'org', organization.id);
-      return Response.json({ error: `Akun mitra gagal diundang di Supabase Auth.${code ? ` Kode: ${code}.` : ''}` }, { status: 502 });
+      return authDeliveryFailure(code, 'Akun mitra gagal diundang di Supabase Auth.');
     }
     const claimed = await auth.db.auth.admin.updateUserById(invited.data.user.id, {
       app_metadata: { ...invited.data.user.app_metadata, psa_role: 'partner', must_change_password: true, partner_organization_id: organization.id },
@@ -94,7 +104,7 @@ export async function POST(request: Request, { params }: Context) {
     if (recovery.error) {
       const code = authErrorCode(recovery.error);
       console.error('[admin/partner-account] recovery delivery failed', safeCode(recovery.error), 'org', organization.id);
-      return Response.json({ error: `Akun diperbarui tetapi tautan akses one-time gagal dikirim.${code ? ` Kode: ${code}.` : ''}` }, { status: 502 });
+      return authDeliveryFailure(code, 'Akun diperbarui tetapi tautan akses one-time gagal dikirim.');
     }
   }
 

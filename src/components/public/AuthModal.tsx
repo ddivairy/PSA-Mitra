@@ -24,10 +24,11 @@ interface AuthModalProps {
   isOpen: boolean;
   onClose: () => void;
   initialMode?: AuthMode;
+  initialError?: string;
   onSuccess: (role: 'volunteer' | 'partner' | 'admin' | 'staf_internal' | 'magang' | 'super_admin') => void;
 }
 
-export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, initialMode = 'login', onSuccess }) => {
+export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, initialMode = 'login', initialError = '', onSuccess }) => {
   const { setAuthenticatedUser, clearProfile } = useApp();
   const [mode, setMode] = useState<AuthMode>(initialMode);
   const [errorMsg, setErrorMsg] = useState('');
@@ -41,9 +42,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, initialMo
   useEffect(() => {
     if (!isOpen) return;
     setMode(initialMode);
-    setErrorMsg('');
+    setErrorMsg(initialError);
     setSuccessMsg('');
-  }, [isOpen, initialMode]);
+  }, [isOpen, initialMode, initialError]);
 
   const activateProfile = (profile: ProfilePayload) => {
     const raw = profile.profile;

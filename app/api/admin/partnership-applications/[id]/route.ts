@@ -23,6 +23,16 @@ function authErrorCode(error: unknown) {
   return normalized || null;
 }
 
+function authDeliveryFailure(code: string | null, fallback: string) {
+  if (code === 'over_email_send_rate_limit' || code === 'over_request_rate_limit') {
+    return Response.json(
+      { error: 'Batas pengiriman email Supabase tercapai untuk alamat ini. Tunggu beberapa menit sebelum kirim ulang.', code },
+      { status: 429, headers: { 'Retry-After': '60' } },
+    );
+  }
+  return Response.json({ error: `${fallback}${code ? ` Kode: ${code}.` : ''}`, code }, { status: 502 });
+}
+
 async function logCredentialFollowUp(db: any, params: {
   applicationId: string;
   organizationName: string;
@@ -148,7 +158,7 @@ export async function PATCH(request: Request, { params }: Context) {
       const code = authErrorCode(invited.error);
       console.error('[admin/partnership-approval] invite failed', safeCode(invited.error), 'application', id);
       await auth.db.from('partnership_applications').update({ account_status: 'failed', account_error: 'Undangan akun mitra gagal dibuat.' }).eq('id', id);
-      return Response.json({ error: `Akun mitra gagal diundang. Pengajuan tetap dapat dicoba kembali.${code ? ` Kode: ${code}.` : ''}` }, { status: 502 });
+      return authDeliveryFailure(code, 'Akun mitra gagal diundang. Pengajuan tetap dapat dicoba kembali.');
     }
     const claimed = await auth.db.auth.admin.updateUserById(invited.data.user.id, {
       app_metadata: { ...invited.data.user.app_metadata, psa_role: 'partner', must_change_password: true, partnership_application_id: id },
@@ -176,7 +186,7 @@ export async function PATCH(request: Request, { params }: Context) {
       const code = authErrorCode(recovery.error);
       console.error('[admin/partnership-approval] recovery delivery failed', safeCode(recovery.error), 'application', id);
       await auth.db.from('partnership_applications').update({ account_status: 'failed', auth_user_id: authUser.id, account_error: 'Tautan akses one-time gagal dikirim.' }).eq('id', id);
-      return Response.json({ error: `Akun mitra diperbarui tetapi tautan akses gagal dikirim.${code ? ` Kode: ${code}.` : ''}` }, { status: 502 });
+      return authDeliveryFailure(code, 'Akun mitra diperbarui tetapi tautan akses gagal dikirim.');
     }
   }
 

@@ -49,7 +49,7 @@ test('tautan auth tidak lagi dibangun dari request.url mentah', () => {
   }
 });
 
-test('error invite dan recovery admin menyertakan kode Supabase Auth', () => {
+test('error invite dan recovery admin menyertakan kode Supabase Auth dan menangani rate limit', () => {
   for (const path of [
     'app/api/admin/partnership-applications/[id]/route.ts',
     'app/api/admin/partners/[id]/account/route.ts',
@@ -57,5 +57,18 @@ test('error invite dan recovery admin menyertakan kode Supabase Auth', () => {
     const source = read(path);
     assert.match(source, /function authErrorCode\(/);
     assert.match(source, /Kode: \$\{code\}/);
+    assert.match(source, /over_email_send_rate_limit/);
+    assert.match(source, /'Retry-After': '60'/);
   }
+});
+
+test('AuthUIProvider memulihkan sesi recovery dari hash dan menampilkan error tautan', () => {
+  const provider = read('src/components/layout/AuthUIProvider.tsx');
+  assert.match(provider, /parseAuthHash\(window\.location\.hash\)/);
+  assert.match(provider, /setSession\(\{ access_token: parsed\.accessToken, refresh_token: parsed\.refreshToken \}\)/);
+  assert.match(provider, /setMode\('recovery_password'\)/);
+  assert.match(provider, /authQuery === 'reset-error'/);
+  const modal = read('src/components/public/AuthModal.tsx');
+  assert.match(modal, /initialError\?: string/);
+  assert.match(modal, /setErrorMsg\(initialError\)/);
 });

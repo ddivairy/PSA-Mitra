@@ -5,6 +5,8 @@ import { usePathname, useRouter } from 'next/navigation';
 import { AuthModal, type AuthMode } from '@/src/components/public/AuthModal';
 import { useApp } from '@/src/context/AppContext';
 import { getPostLoginRedirect } from '@/src/lib/public-navigation';
+import { createClientSupabaseClient } from '@/lib/supabase/client';
+import { parseAuthHash } from '@/lib/auth/recovery-hash.mjs';
 
 interface AuthUIContextValue {
   openAuth: (mode?: AuthMode) => void;
@@ -25,6 +27,7 @@ export function AuthUIProvider({ children }: { children: React.ReactNode }) {
   const { clearProfile } = useApp();
   const [isOpen, setIsOpen] = useState(false);
   const [mode, setMode] = useState<AuthMode>('login');
+  const [initialError, setInitialError] = useState('');
 
   const openAuth = useCallback((nextMode: AuthMode = 'login') => {
     setMode(nextMode);
@@ -34,8 +37,47 @@ export function AuthUIProvider({ children }: { children: React.ReactNode }) {
   const closeAuth = useCallback(() => setIsOpen(false), []);
 
   useEffect(() => {
+    const parsed = parseAuthHash(window.location.hash);
+    if (parsed.kind === 'none') return;
+    window.history.replaceState(null, '', window.location.pathname);
+    if (parsed.kind === 'error') {
+      setInitialError(parsed.code === 'otp_expired'
+        ? 'Tautan email tidak valid atau sudah kedaluwarsa. Minta admin mengirim ulang satu kali, lalu buka email terbaru hanya sekali.'
+        : 'Tautan masuk tidak dapat diproses. Coba minta tautan baru dari admin.');
+      setMode('login');
+      setIsOpen(true);
+      return;
+    }
+    const supabase = createClientSupabaseClient();
+    if (!supabase) {
+      setInitialError('Konfigurasi autentikasi browser belum tersedia.');
+      setMode('login');
+      setIsOpen(true);
+      return;
+    }
+    void supabase.auth.setSession({ access_token: parsed.accessToken, refresh_token: parsed.refreshToken }).then(({ error }) => {
+      if (error) {
+        setInitialError('Sesi dari tautan email tidak dapat dipulihkan. Minta admin mengirim ulang tautan setup password.');
+        setMode('login');
+      } else {
+        setInitialError('');
+        setMode('recovery_password');
+      }
+      setIsOpen(true);
+    });
+  }, []);
+
+  useEffect(() => {
     const authQuery = new URLSearchParams(window.location.search).get('auth');
+    if (authQuery === 'reset-error') {
+      setInitialError('Tautan reset tidak dapat diproses. Minta admin mengirim ulang tautan setup password.');
+      setMode('login');
+      setIsOpen(true);
+      router.replace(window.location.pathname);
+      return;
+    }
     if (authQuery !== 'login' && authQuery !== 'recovery' && authQuery !== 'force_password') return;
+    setInitialError('');
     setMode(authQuery === 'recovery' ? 'recovery_password' : authQuery === 'force_password' ? 'force_password' : 'login');
     setIsOpen(true);
     router.replace(window.location.pathname);
@@ -68,6 +110,7 @@ export function AuthUIProvider({ children }: { children: React.ReactNode }) {
         isOpen={isOpen}
         onClose={closeAuth}
         initialMode={mode}
+        initialError={initialError}
         onSuccess={handleSuccess}
       />
     </AuthUIContext.Provider>
