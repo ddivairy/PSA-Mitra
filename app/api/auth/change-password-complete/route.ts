@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import { createServerClient } from '@supabase/ssr';
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
+import { renewSessionAfterPasswordChange } from '@/lib/auth/renew-session.mjs';
 import { noStoreHeaders } from '@/lib/http/no-store.mjs';
 import { requireRole as evaluateRole } from '@/lib/auth/role-policy.mjs';
 import { checkRateLimit, clientIpFromHeaders, rateLimitResponse } from '@/lib/rate-limit.mjs';
@@ -45,5 +46,7 @@ export async function POST(request: Request) {
   delete nextMetadata.must_change_password;
   const { data, error: updateError } = await admin.auth.admin.updateUserById(user.id, { password: newPassword, app_metadata: nextMetadata });
   if (updateError || !data.user) return json({ error: 'Gagal menandai sandi awal telah diganti.' }, 500);
-  return json({ ok: true });
+  // Ganti sandi lewat admin API mencabut semua sesi user, jadi sesi baru harus dibuat di sini.
+  const renewed = await renewSessionAfterPasswordChange(session, user.email!, newPassword);
+  return json(renewed ? { ok: true } : { ok: true, reauthRequired: true });
 }
