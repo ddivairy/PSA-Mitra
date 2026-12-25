@@ -44,9 +44,8 @@ export async function POST(request: Request) {
   if (error || !user?.email) return json({ error: 'Tautan akses tidak valid atau sudah kedaluwarsa. Minta tautan baru.' }, 401);
 
   const admin = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
-  const nextMetadata = { ...user.app_metadata };
-  delete nextMetadata.must_change_password;
-  const { error: updateError } = await admin.auth.admin.updateUserById(user.id, { password: newPassword, app_metadata: nextMetadata });
+  // Supabase menggabungkan app_metadata, jadi flag harus dikirim sebagai false. Key yang hanya dihilangkan tetap bernilai lama.
+  const { error: updateError } = await admin.auth.admin.updateUserById(user.id, { password: newPassword, app_metadata: { must_change_password: false } });
   if (updateError) return json({ error: 'Gagal menyimpan kata sandi baru.' }, 500);
   // Ganti sandi lewat admin API mencabut semua sesi user, jadi sesi baru harus dibuat di sini.
   const renewed = await renewSessionAfterPasswordChange(session, user.email, newPassword);
