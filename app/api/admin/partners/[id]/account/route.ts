@@ -14,6 +14,14 @@ function safeCode(error: unknown) {
   return 'unknown';
 }
 
+function authErrorCode(error: unknown) {
+  if (!error || typeof error !== 'object') return null;
+  const candidate = (error as { code?: unknown }).code;
+  if (typeof candidate !== 'string' && typeof candidate !== 'number') return null;
+  const normalized = String(candidate).trim().replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40);
+  return normalized || null;
+}
+
 async function findAuthUserByEmail(db: SupabaseClient, email: string): Promise<PartnerAuthUser | null> {
   for (let page = 1; ; page += 1) {
     const { data, error } = await db.auth.admin.listUsers({ page, perPage: 1000 });
@@ -59,8 +67,9 @@ export async function POST(request: Request, { params }: Context) {
   if (!user) {
     const invited = await auth.db.auth.admin.inviteUserByEmail(organization.pic_email, { data: userMetadata, redirectTo });
     if (invited.error || !invited.data.user) {
-      console.error('[admin/partner-account] invite failed', safeCode(invited.error));
-      return Response.json({ error: 'Akun mitra gagal diundang di Supabase Auth.' }, { status: 502 });
+      const code = authErrorCode(invited.error);
+      console.error('[admin/partner-account] invite failed', safeCode(invited.error), 'org', organization.id);
+      return Response.json({ error: `Akun mitra gagal diundang di Supabase Auth.${code ? ` Kode: ${code}.` : ''}` }, { status: 502 });
     }
     const claimed = await auth.db.auth.admin.updateUserById(invited.data.user.id, {
       app_metadata: { ...invited.data.user.app_metadata, psa_role: 'partner', must_change_password: true, partner_organization_id: organization.id },
@@ -83,8 +92,9 @@ export async function POST(request: Request, { params }: Context) {
     user = updated.data.user as PartnerAuthUser;
     const recovery = await auth.db.auth.resetPasswordForEmail(organization.pic_email, { redirectTo });
     if (recovery.error) {
-      console.error('[admin/partner-account] recovery delivery failed', safeCode(recovery.error));
-      return Response.json({ error: 'Akun diperbarui tetapi tautan akses one-time gagal dikirim.' }, { status: 502 });
+      const code = authErrorCode(recovery.error);
+      console.error('[admin/partner-account] recovery delivery failed', safeCode(recovery.error), 'org', organization.id);
+      return Response.json({ error: `Akun diperbarui tetapi tautan akses one-time gagal dikirim.${code ? ` Kode: ${code}.` : ''}` }, { status: 502 });
     }
   }
 

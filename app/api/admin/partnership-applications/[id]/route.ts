@@ -15,6 +15,14 @@ function safeCode(error: unknown) {
   return 'unknown';
 }
 
+function authErrorCode(error: unknown) {
+  if (!error || typeof error !== 'object') return null;
+  const candidate = (error as { code?: unknown }).code;
+  if (typeof candidate !== 'string' && typeof candidate !== 'number') return null;
+  const normalized = String(candidate).trim().replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40);
+  return normalized || null;
+}
+
 async function logCredentialFollowUp(db: any, params: {
   applicationId: string;
   organizationName: string;
@@ -137,9 +145,10 @@ export async function PATCH(request: Request, { params }: Context) {
   if (!authUser) {
     const invited = await auth.db.auth.admin.inviteUserByEmail(application.pic_email, { data: userMetadata, redirectTo });
     if (invited.error || !invited.data.user) {
-      console.error('[admin/partnership-approval] invite failed', safeCode(invited.error));
+      const code = authErrorCode(invited.error);
+      console.error('[admin/partnership-approval] invite failed', safeCode(invited.error), 'application', id);
       await auth.db.from('partnership_applications').update({ account_status: 'failed', account_error: 'Undangan akun mitra gagal dibuat.' }).eq('id', id);
-      return Response.json({ error: 'Akun mitra gagal diundang. Pengajuan tetap dapat dicoba kembali.' }, { status: 502 });
+      return Response.json({ error: `Akun mitra gagal diundang. Pengajuan tetap dapat dicoba kembali.${code ? ` Kode: ${code}.` : ''}` }, { status: 502 });
     }
     const claimed = await auth.db.auth.admin.updateUserById(invited.data.user.id, {
       app_metadata: { ...invited.data.user.app_metadata, psa_role: 'partner', must_change_password: true, partnership_application_id: id },
@@ -164,9 +173,10 @@ export async function PATCH(request: Request, { params }: Context) {
     authUser = updated.data.user;
     const recovery = await auth.db.auth.resetPasswordForEmail(application.pic_email, { redirectTo });
     if (recovery.error) {
-      console.error('[admin/partnership-approval] recovery delivery failed', safeCode(recovery.error));
+      const code = authErrorCode(recovery.error);
+      console.error('[admin/partnership-approval] recovery delivery failed', safeCode(recovery.error), 'application', id);
       await auth.db.from('partnership_applications').update({ account_status: 'failed', auth_user_id: authUser.id, account_error: 'Tautan akses one-time gagal dikirim.' }).eq('id', id);
-      return Response.json({ error: 'Akun mitra diperbarui tetapi tautan akses gagal dikirim.' }, { status: 502 });
+      return Response.json({ error: `Akun mitra diperbarui tetapi tautan akses gagal dikirim.${code ? ` Kode: ${code}.` : ''}` }, { status: 502 });
     }
   }
 

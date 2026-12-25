@@ -48,3 +48,14 @@ test('tautan auth tidak lagi dibangun dari request.url mentah', () => {
     assert.doesNotMatch(source, /new URL\(`\/auth\/callback\?next=/);
   }
 });
+
+test('error invite dan recovery admin menyertakan kode Supabase Auth', () => {
+  for (const path of [
+    'app/api/admin/partnership-applications/[id]/route.ts',
+    'app/api/admin/partners/[id]/account/route.ts',
+  ]) {
+    const source = read(path);
+    assert.match(source, /function authErrorCode\(/);
+    assert.match(source, /Kode: \$\{code\}/);
+  }
+});
