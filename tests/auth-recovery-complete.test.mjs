@@ -56,10 +56,11 @@ test('error invite dan recovery admin menyertakan kode Supabase Auth dan menanga
   ]) {
     const source = read(path);
     assert.match(source, /function authErrorCode\(/);
-    assert.match(source, /Kode: \$\{code\}/);
-    assert.match(source, /over_email_send_rate_limit/);
-    assert.match(source, /'Retry-After': '60'/);
+    assert.match(source, /authDeliveryFailure\(/);
   }
+  const helper = read('lib/auth/delivery-error.mjs');
+  assert.match(helper, /over_email_send_rate_limit/);
+  assert.match(helper, /Kode: \$\{code\}/);
 });
 
 test('AuthUIProvider memulihkan sesi recovery dari hash dan menampilkan error tautan', () => {

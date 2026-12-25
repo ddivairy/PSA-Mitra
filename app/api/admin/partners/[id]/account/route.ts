@@ -1,5 +1,6 @@
 import { requirePsaAdmin } from '@/lib/supabase/server-admin';
 import { buildAuthCallbackRedirect } from '@/lib/auth/site-url.mjs';
+import { authDeliveryFailure } from '@/lib/auth/delivery-error.mjs';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 export const runtime = 'nodejs';
@@ -20,16 +21,6 @@ function authErrorCode(error: unknown) {
   if (typeof candidate !== 'string' && typeof candidate !== 'number') return null;
   const normalized = String(candidate).trim().replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40);
   return normalized || null;
-}
-
-function authDeliveryFailure(code: string | null, fallback: string) {
-  if (code === 'over_email_send_rate_limit' || code === 'over_request_rate_limit') {
-    return Response.json(
-      { error: 'Batas pengiriman email Supabase tercapai untuk alamat ini. Tunggu beberapa menit sebelum kirim ulang.', code },
-      { status: 429, headers: { 'Retry-After': '60' } },
-    );
-  }
-  return Response.json({ error: `${fallback}${code ? ` Kode: ${code}.` : ''}`, code }, { status: 502 });
 }
 
 async function findAuthUserByEmail(db: SupabaseClient, email: string): Promise<PartnerAuthUser | null> {
@@ -79,7 +70,7 @@ export async function POST(request: Request, { params }: Context) {
     if (invited.error || !invited.data.user) {
       const code = authErrorCode(invited.error);
       console.error('[admin/partner-account] invite failed', safeCode(invited.error), 'org', organization.id);
-      return authDeliveryFailure(code, 'Akun mitra gagal diundang di Supabase Auth.');
+      return authDeliveryFailure(code, invited.error, 'Akun mitra gagal diundang di Supabase Auth.');
     }
     const claimed = await auth.db.auth.admin.updateUserById(invited.data.user.id, {
       app_metadata: { ...invited.data.user.app_metadata, psa_role: 'partner', must_change_password: true, partner_organization_id: organization.id },
@@ -104,7 +95,7 @@ export async function POST(request: Request, { params }: Context) {
     if (recovery.error) {
       const code = authErrorCode(recovery.error);
       console.error('[admin/partner-account] recovery delivery failed', safeCode(recovery.error), 'org', organization.id);
-      return authDeliveryFailure(code, 'Akun diperbarui tetapi tautan akses one-time gagal dikirim.');
+      return authDeliveryFailure(code, recovery.error, 'Akun diperbarui tetapi tautan akses one-time gagal dikirim.');
     }
   }
 
