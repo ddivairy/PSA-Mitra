@@ -79,3 +79,4 @@ Semua status memakai `text` dan `CHECK`, bukan tipe enum PostgreSQL. Transisi di
 - Kartu modul eksternal di `/hub` dibuka di tab baru dan disembunyikan bila env belum diisi.
 - Audit log memakai tabel yang sudah ada. `supabase/migrations/20261121000200_audit_log_actor.sql` hanya menambahkan `actor_id`, index, dan backfill dari `users`.
 - Eksekusi tidak menjalankan `supabase db push`. Migration disiapkan untuk diterapkan oleh pemilik repository.
+- Penyetelan kata sandi pertama dari tautan undangan/recovery mitra memakai `POST /api/auth/complete-recovery` agar `app_metadata.must_change_password` ikut dibersihkan lewat service role, sehingga login berikutnya tidak memaksa ganti sandi ulang.

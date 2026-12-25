@@ -177,7 +177,7 @@ export function AdminIntakeReview() {
       if (!res.ok) throw new Error(data.error || 'Keputusan gagal disimpan.');
       if (status === 'approved') {
         const delivery = data.emailDelivery === 'sent' ? 'Pemberitahuan email terkirim.' : data.emailDelivery === 'prepared' ? 'Pemberitahuan email belum dikonfigurasi; tautan akses Supabase tetap diproses.' : data.emailDelivery === 'failed' ? 'Pemberitahuan email gagal dikirim; tautan akses Supabase tetap diproses.' : 'Akun sudah ada.';
-        setPasswordNotice(data.message && !data.accountAlreadyCreated ? data.message : delivery);
+        setPasswordNotice(data.accountAlreadyCreated ? delivery : `Supabase mengirim tautan akses one-time ke email PIC. Setelah tautan dibuka, PIC membuat kata sandi sendiri lalu masuk lewat tombol Masuk. ${delivery}`);
       } else {
         setNotice(status === 'under_review' ? 'Pengajuan ditandai sedang ditinjau.' : status === 'revision_required' ? 'Permintaan revisi telah disimpan.' : 'Pengajuan ditolak.');
       }
@@ -230,7 +230,7 @@ export function AdminIntakeReview() {
       const res = await fetch(`/api/admin/partners/${encodeURIComponent(partner.id)}/account`, { method: 'POST', credentials: 'include' });
       const result = await res.json();
       if (!res.ok) throw new Error(result.error || 'Akun mitra gagal dibuat.');
-      setPasswordNotice(result.message || (result.accountAlreadyExisted ? 'Akun mitra sudah ada dan tetap tertaut.' : 'Akun mitra tertaut.'));
+      setPasswordNotice(`${result.message || (result.accountAlreadyExisted ? 'Akun mitra sudah ada dan tetap tertaut.' : 'Akun mitra tertaut.')} Minta PIC membuka tautan di email, membuat kata sandi, lalu masuk lewat tombol Masuk.`);
       await Promise.all([load(), refreshAdminWorkspace()]);
     } catch (e) { setError(e instanceof Error ? e.message : 'Akun mitra gagal dibuat.'); }
   };
@@ -377,13 +377,13 @@ export function AdminIntakeReview() {
         <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
           <div className="border-b border-slate-100 p-4 sm:p-5">
             <h2 className="text-base font-bold text-slate-900">Akun Mitra Disetujui</h2>
-            <p className="mt-1 text-xs text-slate-500">Buat atau tautkan akun portal untuk organisasi yang telah disetujui.</p>
+            <p className="mt-1 text-xs text-slate-500">Buat akun atau kirim ulang tautan akses one-time ke email PIC untuk organisasi yang telah disetujui.</p>
           </div>
           {approvedPartners.length === 0 ? <p className="p-5 text-center text-xs text-slate-500">Belum ada mitra disetujui.</p>
             : <div className="divide-y divide-slate-100">{approvedPartners.map(partner => (
               <article key={partner.id} className="flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-center sm:p-5">
                 <div><h3 className="text-sm font-bold text-slate-900">{partner.name}</h3><p className="mt-1 text-xs text-slate-500">{partner.pic_name} · {partner.pic_email} · {partner.pic_phone}</p></div>
-                <button type="button" onClick={() => void createPartnerAccount(partner)} className="rounded-lg border border-[#5C80B6]/30 px-3 py-2 text-xs font-bold text-[#42699e] transition-colors hover:bg-[#5C80B6]/10">Buat / tautkan akun</button>
+                <button type="button" onClick={() => void createPartnerAccount(partner)} className="rounded-lg border border-[#5C80B6]/30 px-3 py-2 text-xs font-bold text-[#42699e] transition-colors hover:bg-[#5C80B6]/10">Buat / kirim ulang tautan</button>
               </article>
             ))}</div>}
         </section>

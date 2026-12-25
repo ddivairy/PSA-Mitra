@@ -117,10 +117,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, initialMo
         const result = await changeResponse.json();
         if (!changeResponse.ok) { setErrorMsg(result.error || 'Gagal menyimpan perubahan sandi.'); return; }
       } else {
-        const supabase = createClientSupabaseClient();
-        if (!supabase) { setErrorMsg('Supabase belum dikonfigurasi.'); return; }
-        const result = await supabase.auth.updateUser({ password: newPassword });
-        if (result.error) { setErrorMsg(result.error.message); return; }
+        const response = await fetch('/api/auth/complete-recovery', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ newPassword }),
+        });
+        const result = await response.json() as { error?: string };
+        if (!response.ok) { setErrorMsg(result.error || 'Gagal menyimpan kata sandi baru.'); return; }
       }
       const response = await fetch('/api/auth/profile', { cache: 'no-store' });
       const profile = (await response.json()) as ProfilePayload;

@@ -143,3 +143,12 @@ Modal tunggal adaptif dengan pergantian tab instan:
 - Informasi instruksi untuk memeriksa folder masuk / spam.
 - Tombol *"Kirim Ulang Email Verifikasi"* dengan jeda waktu (*cooldown*).
 - Tombol simulasi aktivasi instan untuk pengujian langsung tanpa meninggalkan halaman.
+
+## 4. Catatan Implementasi Saat Ini
+
+Diagram dan spesifikasi modal di atas menggambarkan rencana lama dengan pendaftaran berpassword. Implementasi aktual untuk mitra memakai alur tanpa password saat pengajuan:
+
+1. Form **Pengajuan Kemitraan** di `/pengajuan-mitra` hanya menyimpan data organisasi dan PIC ke `partnership_applications`. Tidak ada field kata sandi dan tidak ada pembuatan akun Auth.
+2. Admin atau super_admin memberi keputusan **Setujui & buat akun**. Endpoint `PATCH /api/admin/partnership-applications/[id]` memanggil `inviteUserByEmail` untuk email baru atau `resetPasswordForEmail` bila email sudah terdaftar, dengan redirect `/auth/callback?next=/?auth=recovery`.
+3. Supabase mengirim tautan one-time ke email PIC. Tautan membuka modal **Atur Ulang Kata Sandi**, lalu `POST /api/auth/complete-recovery` menyimpan password sekaligus menghapus flag `must_change_password`.
+4. Partner masuk lewat tombol **Masuk** dengan email PIC dan password yang dibuatnya sendiri. Bila tautan hilang atau kedaluwarsa, partner memakai **Lupa sandi?** atau admin memakai **Buat / kirim ulang tautan** di tab **Akun Mitra Disetujui**.

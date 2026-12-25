@@ -54,7 +54,7 @@ Halaman ini memiliki tiga tab:
 - Meninjau profil organisasi, PIC, status akun, catatan review sebelumnya, serta dokumen pendukung yang tersedia.
 - Memberi keputusan **Tandai ditinjau**, **Minta revisi**, **Tolak**, atau **Setujui & buat akun**. Catatan dapat diberikan pada tindakan review; catatan revisi/penolakan menjadi informasi tindak lanjut untuk mitra.
 - Menambahkan pengajuan mitra offline melalui formulir, termasuk data organisasi dan dokumen pendukung.
-- Menampilkan kata sandi sementara saat akun dibuat. Admin perlu menyalin dan menyampaikannya melalui kanal yang aman saat kredensial tersebut ditampilkan.
+- Tidak ada kata sandi sementara. Setelah disetujui, Supabase mengirim tautan akses one-time ke email PIC agar PIC membuat kata sandi sendiri, lalu masuk lewat tombol **Masuk**. Jika tautan tidak diterima, minta PIC memakai **Lupa sandi?** atau kirim ulang lewat tab **Akun Mitra Disetujui**.
 
 Keputusan review dan pengajuan offline menggunakan endpoint admin dan memperbarui workspace setelah berhasil.
 
@@ -71,7 +71,7 @@ Tab ini memuat registrasi relawan yang dikelola melalui jalur intake admin. Peng
 
 - Melihat organisasi yang sudah lolos persetujuan.
 - Membuat atau menautkan akun portal mitra.
-- Menampilkan kata sandi sementara saat akun baru dibuat; jika akun sudah tersedia, akun tersebut tetap ditautkan dan tidak dibuat ulang.
+- Membuat akun atau mengirim ulang tautan akses one-time Supabase ke email PIC. Tidak ada kata sandi sementara; jika akun sudah tersedia, akun tersebut tetap ditautkan dan tautan baru dikirim.
 
 ### 4. Program
 

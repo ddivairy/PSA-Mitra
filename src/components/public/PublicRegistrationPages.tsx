@@ -31,7 +31,7 @@ function RegistrationFrame({ title, description, eyebrow, children }: { title: s
   );
 }
 
-function SubmissionNotice({ title, email }: { title: string; email: string }) {
+function SubmissionNotice({ title, email, note }: { title: string; email: string; note?: string }) {
   return (
     <div className="py-8 text-center sm:py-10">
       <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
@@ -41,6 +41,7 @@ function SubmissionNotice({ title, email }: { title: string; email: string }) {
       <p className="mx-auto mt-3 max-w-lg text-sm leading-relaxed text-[var(--public-muted)] sm:text-base">
         Data sudah tercatat untuk email <strong className="text-[var(--public-navy)]">{email}</strong>. Admin PSA akan meninjau pengajuan dan menghubungi Anda melalui kanal follow-up.
       </p>
+      {note ? <p className="mx-auto mt-3 max-w-lg text-sm leading-relaxed text-[var(--public-muted)]">{note}</p> : null}
       <Link href="/" className="public-btn-primary mt-7">Kembali ke beranda</Link>
     </div>
   );
@@ -339,7 +340,11 @@ export function PartnerRegistrationPage() {
             <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[var(--public-muted)] sm:text-base">Lengkapi profil organisasi dan dokumen pendukung. Akun portal mitra dibuat setelah pengajuan disetujui admin PSA.</p>
 
             {submittedEmail ? (
-              <SubmissionNotice title="Pengajuan kemitraan diterima" email={submittedEmail} />
+              <SubmissionNotice
+                title="Pengajuan kemitraan diterima"
+                email={submittedEmail}
+                note="Setelah disetujui, Supabase mengirim tautan akses one-time ke email PIC ini. Buka tautan tersebut untuk membuat kata sandi, lalu masuk lewat tombol Masuk."
+              />
             ) : (
               <div className="mt-8">
                 <div className="mb-6">
