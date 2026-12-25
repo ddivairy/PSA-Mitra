@@ -8,8 +8,15 @@ test('complete-recovery menyimpan sandi baru dan menghapus flag sandi awal lewat
   const route = read('app/api/auth/complete-recovery/route.ts');
   assert.match(route, /checkRateLimit\('auth-recovery-complete'/);
   assert.match(route, /session\.auth\.getUser\(\)/);
-  assert.match(route, /delete nextMetadata\.must_change_password/);
-  assert.match(route, /admin\.auth\.admin\.updateUserById\(user\.id, \{ password: newPassword, app_metadata: nextMetadata \}\)/);
+  assert.match(route, /admin\.auth\.admin\.updateUserById\(user\.id, \{ password: newPassword, app_metadata: \{ must_change_password: false \} \}\)/);
+});
+
+test('flag sandi awal dimatikan eksplisit karena Supabase menggabungkan app_metadata', () => {
+  for (const name of ['complete-recovery', 'change-password-complete']) {
+    const route = read(`app/api/auth/${name}/route.ts`);
+    assert.match(route, /app_metadata: \{ must_change_password: false \}/, name);
+    assert.doesNotMatch(route, /delete \w+\.must_change_password/, name);
+  }
 });
 
 test('AuthModal memakai complete-recovery pada mode recovery_password', () => {
