@@ -1,4 +1,5 @@
 import type { MetadataRoute } from 'next';
+import { resolvePublicOrigin } from '@/lib/public-site.mjs';
 
 const noindex = process.env.NEXT_PUBLIC_NOINDEX === 'true';
 
@@ -9,10 +10,11 @@ export default function robots(): MetadataRoute.Robots {
     };
   }
 
+  const origin = resolvePublicOrigin();
   return {
     rules: [
       { userAgent: '*', allow: '/', disallow: ['/admin', '/part', '/hub', '/api/'] },
     ],
-    sitemap: 'https://psa-mitra.vercel.app/sitemap.xml',
+    ...(origin ? { sitemap: `${origin}/sitemap.xml` } : {}),
   };
 }
