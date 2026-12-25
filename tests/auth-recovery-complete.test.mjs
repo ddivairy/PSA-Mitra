@@ -25,3 +25,14 @@ test('approval dan dokumentasi admin menjelaskan tautan one-time tanpa password 
   const adminDoc = read('docs/admin.md');
   assert.match(adminDoc, /Tidak ada kata sandi sementara/);
 });
+
+test('admin Mitra menyediakan kirim ulang setup password per mitra termasuk data lama', () => {
+  const ui = read('src/components/admin/AdminIntakeReview.tsx');
+  assert.match(ui, /Kirim ulang setup password/);
+  assert.match(ui, /sendPartnerSetupLink/);
+  assert.match(ui, /approvedPartnerFor/);
+  const api = read('app/api/admin/partners/[id]/account/route.ts');
+  assert.match(api, /resetPasswordForEmail/);
+  assert.match(api, /must_change_password: true/);
+  assert.match(api, /account_status: 'created'/);
+});

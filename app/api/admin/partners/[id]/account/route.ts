@@ -91,6 +91,15 @@ export async function POST(request: Request, { params }: Context) {
   if (profile.error) return Response.json({ error: 'Akun dibuat, tetapi profil mitra gagal diperbarui.' }, { status: 500 });
   const linkedOrganization = await auth.db.from('partner_organizations').update({ user_id: user.id }).eq('id', organization.id);
   if (linkedOrganization.error) return Response.json({ error: 'Akun dan profil dibuat, tetapi tautan organisasi gagal diperbarui.' }, { status: 500 });
+  const { data: relatedApps, error: appsError } = await auth.db.from('partnership_applications').select('id,partner_id,pic_email,account_status').eq('status', 'approved');
+  if (appsError) return Response.json({ error: 'Akun disiapkan, tetapi status pengajuan gagal diperiksa.' }, { status: 500 });
+  for (const app of relatedApps || []) {
+    if (app.account_status && !['not_created', 'failed'].includes(app.account_status)) continue;
+    const matchesOrg = app.partner_id === organization.id || (app.pic_email || '').trim().toLowerCase() === (organization.pic_email || '').trim().toLowerCase();
+    if (!matchesOrg) continue;
+    const synced = await auth.db.from('partnership_applications').update({ auth_user_id: user.id, partner_id: organization.id, account_status: 'created', account_error: null, updated_at: new Date().toISOString() }).eq('id', app.id);
+    if (synced.error) return Response.json({ error: 'Akun disiapkan, tetapi status pengajuan gagal disinkronkan. Ulangi aksi ini.' }, { status: 500 });
+  }
   await auth.db.from('audit_logs').insert({
     id: crypto.randomUUID(), actor_name: auth.user.user_metadata?.name || auth.user.email || 'Admin PSA', actor_role: 'admin',
     action: createdAccount ? 'PARTNER_AUTH_ACCOUNT_CREATED' : 'PARTNER_AUTH_ACCOUNT_LINKED', entity_type: 'user', entity_id: user.id,

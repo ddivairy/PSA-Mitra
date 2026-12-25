@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Download, Eye, FileText, RefreshCw, Search, ShieldCheck, XCircle } from 'lucide-react';
+import { Download, Eye, FileText, KeyRound, RefreshCw, Search, ShieldCheck, XCircle } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { Modal } from '../common/Modal';
 import { Badge } from '../ui/Badge';
@@ -35,7 +35,7 @@ type Application = {
 
 type Document = { id: string; application_id: string | null; organization_id?: string | null; file_name: string; url: string | null; storage_path?: string | null };
 type Volunteer = { id: string; full_name: string; email: string; phone: string; province: string; city: string; motivation: string; status: string; review_notes: string | null; created_at: string };
-type ApprovedPartner = { id: string; user_id: string; name: string; pic_name: string; pic_email: string; pic_phone: string; status: string; created_at: string };
+type ApprovedPartner = { id: string; user_id?: string | null; name: string; pic_name: string; pic_email: string; pic_phone: string; status: string; created_at: string };
 type Section = 'partnerships' | 'volunteers' | 'accounts';
 type StatusFilter = 'all' | 'submitted' | 'under_review' | 'revision_required' | 'approved' | 'rejected';
 
@@ -93,6 +93,7 @@ export function AdminIntakeReview() {
   const [decisionNote, setDecisionNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [docBusyId, setDocBusyId] = useState<string | null>(null);
+  const [linkBusyId, setLinkBusyId] = useState('');
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -140,6 +141,18 @@ export function AdminIntakeReview() {
   }, [apps]);
 
   const docsFor = useCallback((app: Application) => docs.filter(d => d.application_id === app.id || (app.partner_id && d.organization_id === app.partner_id)), [docs]);
+
+  const approvedPartnerFor = useCallback((app: Application) => {
+    if (app.partner_id) {
+      const byId = approvedPartners.find(partner => partner.id === app.partner_id);
+      if (byId) return byId;
+    }
+    const email = (app.pic_email || '').trim().toLowerCase();
+    const name = (app.organization_name || '').trim().toLowerCase();
+    return approvedPartners.find(partner => (partner.pic_email || '').trim().toLowerCase() === email)
+      || approvedPartners.find(partner => (partner.name || '').trim().toLowerCase() === name)
+      || null;
+  }, [approvedPartners]);
 
   const openSignedDoc = async (app: Application, doc: Document) => {
     setDocBusyId(doc.id);
@@ -224,15 +237,26 @@ export function AdminIntakeReview() {
     } catch (e) { setError(e instanceof Error ? e.message : 'Gagal menyimpan seleksi.'); }
   };
 
-  const createPartnerAccount = async (partner: ApprovedPartner) => {
+  const sendPartnerSetupLink = async (partner: ApprovedPartner, busyId: string) => {
+    setLinkBusyId(busyId);
     setError(''); setNotice(''); setPasswordNotice('');
     try {
       const res = await fetch(`/api/admin/partners/${encodeURIComponent(partner.id)}/account`, { method: 'POST', credentials: 'include' });
       const result = await res.json();
-      if (!res.ok) throw new Error(result.error || 'Akun mitra gagal dibuat.');
-      setPasswordNotice(`${result.message || (result.accountAlreadyExisted ? 'Akun mitra sudah ada dan tetap tertaut.' : 'Akun mitra tertaut.')} Minta PIC membuka tautan di email, membuat kata sandi, lalu masuk lewat tombol Masuk.`);
+      if (!res.ok) throw new Error(result.error || 'Tautan setup password gagal dikirim.');
+      setPasswordNotice(`${result.message || 'Tautan setup password diproses.'} Minta PIC ${partner.name} membuka tautan di email, membuat kata sandi, lalu masuk lewat tombol Masuk.`);
       await Promise.all([load(), refreshAdminWorkspace()]);
-    } catch (e) { setError(e instanceof Error ? e.message : 'Akun mitra gagal dibuat.'); }
+    } catch (e) { setError(e instanceof Error ? e.message : 'Tautan setup password gagal dikirim.'); }
+    finally { setLinkBusyId(''); }
+  };
+
+  const sendApplicationSetupLink = (app: Application) => {
+    const partner = approvedPartnerFor(app);
+    if (!partner) {
+      setError(`Organisasi ${app.organization_name} belum tersedia sebagai mitra disetujui, jadi tautan setup password belum bisa dikirim.`);
+      return;
+    }
+    void sendPartnerSetupLink(partner, `app:${app.id}`);
   };
 
   return (
@@ -325,7 +349,20 @@ export function AdminIntakeReview() {
                         <p className="text-xs text-slate-500">{app.sector} · {app.city}, {app.province}</p>
                         <p className="text-xs text-slate-500">PIC: {app.pic_name} · {formatDate(app.created_at)}</p>
                       </div>
-                      <div className="flex shrink-0 gap-2">
+                      <div className="flex shrink-0 flex-wrap gap-2">
+                        {app.status === 'approved' && (
+                          <Button
+                            variant="soft"
+                            size="sm"
+                            iconLeft={<KeyRound size={14} />}
+                            loading={linkBusyId === `app:${app.id}`}
+                            disabled={!approvedPartnerFor(app)}
+                            title={approvedPartnerFor(app) ? 'Kirim ulang tautan one-time agar PIC membuat kata sandi untuk login' : 'Organisasi mitra disetujui belum tersedia'}
+                            onClick={() => sendApplicationSetupLink(app)}
+                          >
+                            Kirim ulang setup password
+                          </Button>
+                        )}
                         <Button variant="secondary" size="sm" onClick={() => { setSelected(app); setDecisionNote(app.review_notes || ''); }}><Eye size={14} />Detail</Button>
                       </div>
                     </article>
@@ -377,13 +414,13 @@ export function AdminIntakeReview() {
         <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
           <div className="border-b border-slate-100 p-4 sm:p-5">
             <h2 className="text-base font-bold text-slate-900">Akun Mitra Disetujui</h2>
-            <p className="mt-1 text-xs text-slate-500">Buat akun atau kirim ulang tautan akses one-time ke email PIC untuk organisasi yang telah disetujui.</p>
+            <p className="mt-1 text-xs text-slate-500">Kirim ulang tautan one-time agar PIC membuat kata sandi untuk login, termasuk mitra lama yang belum menerima email setup password.</p>
           </div>
           {approvedPartners.length === 0 ? <p className="p-5 text-center text-xs text-slate-500">Belum ada mitra disetujui.</p>
             : <div className="divide-y divide-slate-100">{approvedPartners.map(partner => (
               <article key={partner.id} className="flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-center sm:p-5">
                 <div><h3 className="text-sm font-bold text-slate-900">{partner.name}</h3><p className="mt-1 text-xs text-slate-500">{partner.pic_name} · {partner.pic_email} · {partner.pic_phone}</p></div>
-                <button type="button" onClick={() => void createPartnerAccount(partner)} className="rounded-lg border border-[#5C80B6]/30 px-3 py-2 text-xs font-bold text-[#42699e] transition-colors hover:bg-[#5C80B6]/10">Buat / kirim ulang tautan</button>
+                <Button variant="soft" size="sm" iconLeft={<KeyRound size={14} />} loading={linkBusyId === `org:${partner.id}`} onClick={() => void sendPartnerSetupLink(partner, `org:${partner.id}`)}>Kirim ulang setup password</Button>
               </article>
             ))}</div>}
         </section>
