@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { Mail, ShieldAlert } from 'lucide-react';
 import { Modal } from '../common/Modal';
 import { useApp } from '../../context/AppContext';
@@ -38,8 +37,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, initialMo
   const [loginPassword, setLoginPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const router = useRouter();
-
   const [isRequestingReset, setIsRequestingReset] = useState(false);
 
   useEffect(() => {
@@ -106,6 +103,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, initialMo
     }
   };
 
+  const askLoginWithNewPassword = () => {
+    setLoginPassword('');
+    setNewPassword('');
+    setMode('login');
+    setSuccessMsg('Kata sandi berhasil disimpan. Silakan masuk dengan kata sandi baru.');
+  };
+
   const finishPasswordChange = async (event: React.FormEvent) => {
     event.preventDefault();
     setErrorMsg('');
@@ -118,21 +122,22 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, initialMo
           method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ oldPassword: loginPassword, newPassword }),
         });
-        const result = await changeResponse.json();
+        const result = await changeResponse.json() as { error?: string; reauthRequired?: boolean };
         if (!changeResponse.ok) { setErrorMsg(result.error || 'Gagal menyimpan perubahan sandi.'); return; }
+        if (result.reauthRequired) { askLoginWithNewPassword(); return; }
       } else {
         const response = await fetch('/api/auth/complete-recovery', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ newPassword }),
         });
-        const result = await response.json() as { error?: string };
+        const result = await response.json() as { error?: string; reauthRequired?: boolean };
         if (!response.ok) { setErrorMsg(result.error || 'Gagal menyimpan kata sandi baru.'); return; }
+        if (result.reauthRequired) { askLoginWithNewPassword(); return; }
       }
       const response = await fetch('/api/auth/profile', { cache: 'no-store' });
       const profile = (await response.json()) as ProfilePayload;
       if (!response.ok) { setErrorMsg(profile.error || 'Profil akun tidak dapat dimuat.'); return; }
       activateProfile(profile);
-      router.push('/');
     } finally {
       setIsSubmitting(false);
     }
